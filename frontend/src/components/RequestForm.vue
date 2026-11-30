@@ -35,6 +35,20 @@ const form = ref({
   vehiclesNeeded: 1,
 });
 const localError = ref("");
+const formRef = ref(null);
+
+const requiredSelect = (label) => (value) => !!value || `${label} is required.`;
+const requiredText = (label) => (value) => !!String(value ?? "").trim() || `${label} is required.`;
+const requiredNumber = (label) => (value) => {
+  if (value === "" || value === null || value === undefined) {
+    return `${label} is required.`;
+  }
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 1) {
+    return `${label} must be at least 1.`;
+  }
+  return true;
+};
 
 watch(
   () => props.initial,
@@ -103,9 +117,10 @@ function validationMessage() {
   return "";
 }
 
-function onSubmit() {
+async function onSubmit() {
+  const result = await formRef.value?.validate();
   localError.value = validationMessage();
-  if (localError.value) {
+  if (!result?.valid || localError.value) {
     return;
   }
 
@@ -123,7 +138,7 @@ function onSubmit() {
 </script>
 
 <template>
-  <v-form @submit.prevent="onSubmit">
+  <v-form ref="formRef" @submit.prevent="onSubmit">
     <v-alert v-if="localError || error" type="error" class="mb-4" data-test="form-error">
       {{ localError || error }}
     </v-alert>
@@ -135,8 +150,9 @@ function onSubmit() {
           :items="areas"
           item-title="name"
           item-value="id"
-          label="Area"
+          label="Area *"
           density="comfortable"
+          :rules="[requiredSelect('Area')]"
           data-test="area"
         />
       </v-col>
@@ -146,62 +162,79 @@ function onSubmit() {
           :items="vehicleTypes"
           item-title="name"
           item-value="id"
-          label="Vehicle type"
+          label="Vehicle type *"
           density="comfortable"
+          :rules="[requiredSelect('Vehicle type')]"
           data-test="vehicle-type"
         />
       </v-col>
       <v-col cols="12">
-        <v-text-field v-model="form.purpose" label="Purpose" density="comfortable" data-test="purpose" />
+        <v-text-field
+          v-model="form.purpose"
+          label="Purpose *"
+          density="comfortable"
+          :rules="[requiredText('Purpose')]"
+          data-test="purpose"
+        />
       </v-col>
       <v-col cols="12">
-        <v-text-field v-model="form.destination" label="Destination" density="comfortable" data-test="destination" />
+        <v-text-field
+          v-model="form.destination"
+          label="Destination *"
+          density="comfortable"
+          :rules="[requiredText('Destination')]"
+          data-test="destination"
+        />
       </v-col>
       <v-col cols="12" md="6">
         <v-text-field
           v-model="form.departureAt"
-          label="Departure"
+          label="Departure *"
           type="datetime-local"
           density="comfortable"
+          :rules="[requiredText('Departure')]"
           data-test="departure"
         />
       </v-col>
       <v-col cols="12" md="6">
         <v-text-field
           v-model="form.returnAt"
-          label="Return"
+          label="Return *"
           type="datetime-local"
           density="comfortable"
+          :rules="[requiredText('Return')]"
           data-test="return"
         />
       </v-col>
       <v-col cols="12" md="6">
         <v-text-field
           v-model="form.passengerCount"
-          label="Passenger count"
+          label="Passenger count *"
           type="number"
           min="1"
           density="comfortable"
+          :rules="[requiredNumber('Passenger count')]"
           data-test="passenger-count"
         />
       </v-col>
       <v-col cols="12" md="6">
         <v-text-field
           v-model="form.vehiclesNeeded"
-          label="Vehicles needed"
+          label="Vehicles needed *"
           type="number"
           min="1"
           density="comfortable"
+          :rules="[requiredNumber('Vehicles needed')]"
           data-test="vehicles-needed"
         />
       </v-col>
     </v-row>
 
-    <div class="d-flex mt-2">
+    <div class="d-flex flex-wrap ga-2 mt-2">
       <v-btn type="submit" color="primary" variant="elevated" class="oc-cta" :loading="saving">
         {{ submitLabel }}
       </v-btn>
-      <v-btn class="ml-2" color="secondary" variant="text" type="button" @click="emit('cancel')">
+      <v-btn color="secondary" variant="text" type="button" @click="emit('cancel')">
         Cancel
       </v-btn>
     </div>

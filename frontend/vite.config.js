@@ -8,7 +8,7 @@ dns.setDefaultResultOrder("verbatim");
 export default () => {
   const baseURL = process.env.APP_ENV === "development" ? "/" : "/";
   return defineConfig({
-    plugins: [vue(), vuetify({ autoImport: false })],
+    plugins: [vue(), vuetify({ autoImport: true })],
     server: { host: "localhost", port: 8082 },
     base: baseURL,
   });

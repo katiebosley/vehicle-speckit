@@ -18,6 +18,7 @@ const NAV_ITEMS = [
 const route = useRoute();
 const router = useRouter();
 const user = ref(Utils.getStore("user"));
+const drawer = ref(false);
 
 const refreshUser = () => {
   user.value = Utils.getStore("user");
@@ -27,11 +28,15 @@ const navItems = computed(() =>
   user.value ? NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.value.role)) : []
 );
 
-watch(() => route.fullPath, refreshUser);
+watch(() => route.fullPath, () => {
+  refreshUser();
+  drawer.value = false;
+});
 onMounted(() => window.addEventListener("user-changed", refreshUser));
 onBeforeUnmount(() => window.removeEventListener("user-changed", refreshUser));
 
 async function signOut() {
+  drawer.value = false;
   try {
     await authServices.logoutUser();
   } catch {
@@ -45,22 +50,86 @@ async function signOut() {
 </script>
 
 <template>
-  <v-app-bar color="primary" flat>
-    <v-app-bar-title>OC Vehicle Scheduling</v-app-bar-title>
+  <v-app-bar color="primary" flat height="56" class="oc-app-bar px-2">
+    <v-app-bar-nav-icon
+      v-if="user"
+      class="d-md-none"
+      aria-label="Open menu"
+      data-test="nav-menu"
+      @click="drawer = !drawer"
+    />
+    <v-app-bar-title class="oc-brand text-body-1 font-weight-bold">
+      OC Vehicle Scheduling
+    </v-app-bar-title>
 
     <template v-if="user">
-      <v-btn
+      <div class="d-none d-md-flex align-center flex-grow-1 justify-end ga-1">
+        <v-btn
+          v-for="item in navItems"
+          :key="item.name"
+          :to="{ name: item.name }"
+          variant="text"
+          class="oc-nav-link"
+        >
+          {{ item.title }}
+        </v-btn>
+        <span class="mx-3 text-body-2 oc-user-chip" data-test="user-name">
+          {{ user.firstName }} {{ user.lastName }}
+        </span>
+        <v-btn variant="outlined" class="oc-sign-out" @click="signOut">Sign out</v-btn>
+      </div>
+    </template>
+  </v-app-bar>
+
+  <v-navigation-drawer
+    v-if="user"
+    v-model="drawer"
+    class="d-md-none"
+    temporary
+    location="start"
+    width="280"
+  >
+    <div class="pa-4 text-body-2 font-weight-medium">
+      {{ user.firstName }} {{ user.lastName }}
+    </div>
+    <v-divider />
+    <v-list nav>
+      <v-list-item
         v-for="item in navItems"
         :key="item.name"
         :to="{ name: item.name }"
-        variant="text"
-      >
-        {{ item.title }}
-      </v-btn>
-      <span class="mx-4 text-body-2" data-test="user-name">
-        {{ user.firstName }} {{ user.lastName }}
-      </span>
-      <v-btn variant="outlined" class="mr-2" @click="signOut">Sign out</v-btn>
+        :title="item.title"
+        rounded="md"
+        color="primary"
+      />
+    </v-list>
+    <template #append>
+      <div class="pa-4">
+        <v-btn block variant="outlined" color="primary" @click="signOut">Sign out</v-btn>
+      </div>
     </template>
-  </v-app-bar>
+  </v-navigation-drawer>
 </template>
+
+<style scoped>
+.oc-brand {
+  letter-spacing: -0.01em;
+}
+
+.oc-nav-link {
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.oc-user-chip {
+  opacity: 0.92;
+}
+
+.oc-sign-out {
+  text-transform: none;
+  font-weight: 600;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  color: inherit !important;
+}
+</style>

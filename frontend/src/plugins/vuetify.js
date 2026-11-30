@@ -1,6 +1,4 @@
 import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import { loadFonts } from "./webfontloader.js";
 
 loadFonts();
@@ -9,57 +7,84 @@ import "vuetify/styles";
 import "@mdi/font/css/materialdesignicons.css";
 
 /**
- * OC Academic Edition
- * Design tokens: .cursor/rules/ui-style-system.mdc
+ * Registrar Schedule Grid — OC Vehicle Scheduling
+ * Cool daylight neutrals, slate-blue shell, stamped status.
  * Hex values live here only — components use theme color names.
  */
-const ocAcademic = {
+const ocSchedule = {
   dark: false,
   colors: {
-    primary: "#801328",
-    "primary-container": "#FFDAD9",
+    primary: "#2F5D8A",
+    "primary-container": "#D6E4F2",
     "on-primary": "#FFFFFF",
-    secondary: "#775656",
-    "secondary-container": "#FFDAD9",
+    secondary: "#5A6573",
+    "secondary-container": "#E4E8ED",
     "on-secondary": "#FFFFFF",
-    surface: "#F9F9FF",
-    "surface-variant": "#E7E0E1",
-    "on-surface": "#1C1B1F",
-    background: "#FFFFFF",
-    "on-background": "#1C1B1F",
-    outline: "#857373",
+    surface: "#FFFFFF",
+    "surface-variant": "#E8ECF0",
+    "on-surface": "#1A2332",
+    background: "#F4F6F8",
+    "on-background": "#1A2332",
+    outline: "#9AA3AE",
     error: "#B3261E",
     "on-error": "#FFFFFF",
-    success: "#2E7D32",
-    warning: "#E65100",
-    info: "#775656",
+    success: "#2E6B4F",
+    warning: "#C45C26",
+    info: "#2F5D8A",
   },
 };
 
 const vuetify = createVuetify({
-  components,
-  directives,
   theme: {
-    defaultTheme: "ocAcademic",
-    themes: { ocAcademic },
+    defaultTheme: "ocSchedule",
+    themes: { ocSchedule },
   },
   defaults: {
     VBtn: {
-      rounded: "lg",
+      rounded: "md",
+      elevation: 0,
     },
     VCard: {
-      rounded: "lg",
+      rounded: "md",
       color: "surface",
+      elevation: 0,
+      border: true,
     },
     VTextField: {
       density: "comfortable",
-      rounded: "lg",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
+    },
+    VSelect: {
+      density: "comfortable",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
+    },
+    VTextarea: {
+      density: "comfortable",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
+    },
+    VCombobox: {
+      density: "comfortable",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
     },
     VAlert: {
-      density: "compact",
+      density: "comfortable",
+      rounded: "md",
+      variant: "tonal",
     },
     VDialog: {
       scrim: true,
+    },
+    VChip: {
+      rounded: "md",
+      size: "small",
     },
   },
   icons: { defaultSet: "mdi" },

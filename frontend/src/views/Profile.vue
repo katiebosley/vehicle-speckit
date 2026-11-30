@@ -73,13 +73,15 @@ async function save() {
 
 <template>
   <v-container class="py-8">
-    <h1 class="text-h4 mb-4">My Profile</h1>
+    <div class="oc-page-header">
+      <h1 class="text-h4">My Profile</h1>
+    </div>
 
     <v-progress-linear v-if="loading" indeterminate color="primary" />
     <v-alert v-if="error" type="error" class="mb-4">{{ error }}</v-alert>
     <v-alert v-if="success" type="success" class="mb-4">{{ success }}</v-alert>
 
-    <v-card v-if="profile" rounded="lg" elevation="2" class="pa-4">
+    <v-card v-if="profile" class="pa-6" border>
       <v-form ref="formRef" @submit.prevent="save">
         <v-row>
           <v-col cols="12" md="6">

@@ -66,11 +66,14 @@ onMounted(async () => {
 </script>
 
 <template>
-  <v-container class="py-10">
+  <v-container class="py-12">
     <v-row justify="center">
-      <v-col cols="12" md="6">
-        <v-card rounded="lg" elevation="2" class="pa-6 text-center">
-          <h1 class="text-h4 mb-6">OC Vehicle Scheduling</h1>
+      <v-col cols="12" sm="10" md="5" lg="4">
+        <v-card class="pa-8" border>
+          <h1 class="text-h4 mb-2">OC Vehicle Scheduling</h1>
+          <p class="text-body-2 text-medium-emphasis mb-8">
+            Sign in with your OC Google account to reserve fleet vehicles.
+          </p>
 
           <div ref="googleButton" class="d-flex justify-center" data-test="google-button" />
 
@@ -78,11 +81,11 @@ onMounted(async () => {
             v-if="loading"
             indeterminate
             color="primary"
-            class="mt-6"
+            class="mt-8"
             data-test="login-loading"
           />
 
-          <v-alert v-if="error" type="error" class="mt-6 text-left">{{ error }}</v-alert>
+          <v-alert v-if="error" type="error" class="mt-8">{{ error }}</v-alert>
         </v-card>
       </v-col>
     </v-row>

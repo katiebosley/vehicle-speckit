@@ -46,11 +46,15 @@ async function mountMenuBar(path = "/") {
   return { wrapper, router };
 }
 
-const labels = (wrapper) =>
-  wrapper.findAll(".v-app-bar .v-btn").map((button) => button.text().trim());
+const navButtons = (wrapper) =>
+  wrapper
+    .findAll(".v-app-bar .v-btn")
+    .filter((button) => button.attributes("data-test") !== "nav-menu" && button.text().trim());
+
+const labels = (wrapper) => navButtons(wrapper).map((button) => button.text().trim());
 
 const clickButton = async (wrapper, label) => {
-  const button = wrapper.findAll(".v-app-bar .v-btn").find((b) => b.text().trim() === label);
+  const button = navButtons(wrapper).find((b) => b.text().trim() === label);
   await button.trigger("click");
   await flushPromises();
 };

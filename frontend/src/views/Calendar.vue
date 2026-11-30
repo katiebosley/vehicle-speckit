@@ -96,33 +96,39 @@ onMounted(async () => {
 
 <template>
   <v-container class="py-8">
-    <h1 class="text-h4 mb-4">Calendar</h1>
-    <div class="d-flex flex-wrap ga-4 mb-4">
-      <v-btn-toggle v-model="view" mandatory color="primary" density="comfortable">
-        <v-btn value="week">Week</v-btn>
-        <v-btn value="month">Month</v-btn>
-      </v-btn-toggle>
-      <v-select
-        v-model="areaId"
-        :items="areas"
-        item-title="name"
-        item-value="id"
-        label="Area"
-        clearable
-        hide-details
-        style="max-width: 240px"
-      />
-      <v-select
-        v-model="vehicleId"
-        :items="vehicleOptions"
-        item-title="name"
-        item-value="id"
-        label="Vehicle"
-        clearable
-        hide-details
-        style="max-width: 240px"
-      />
+    <div class="oc-page-header">
+      <h1 class="text-h4">Calendar</h1>
     </div>
+    <v-row class="mb-4" density="comfortable" align="center">
+      <v-col cols="12" sm="auto">
+        <v-btn-toggle v-model="view" mandatory color="primary" density="comfortable">
+          <v-btn value="week">Week</v-btn>
+          <v-btn value="month">Month</v-btn>
+        </v-btn-toggle>
+      </v-col>
+      <v-col cols="12" sm="6" md="4">
+        <v-select
+          v-model="areaId"
+          :items="areas"
+          item-title="name"
+          item-value="id"
+          label="Area"
+          clearable
+          hide-details
+        />
+      </v-col>
+      <v-col cols="12" sm="6" md="4">
+        <v-select
+          v-model="vehicleId"
+          :items="vehicleOptions"
+          item-title="name"
+          item-value="id"
+          label="Vehicle"
+          clearable
+          hide-details
+        />
+      </v-col>
+    </v-row>
 
     <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
     <v-alert v-if="error" type="error" class="mb-4">{{ error }}</v-alert>
