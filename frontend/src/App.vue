@@ -3,6 +3,11 @@ import MenuBar from "./components/MenuBar.vue";
 </script>
 
 <template>
+  <Teleport to="body">
+    <div class="oc-fleet-bg" aria-hidden="true">
+      <img class="oc-fleet-bg__img" src="/brand/fleet-lot.jpg" alt="" />
+    </div>
+  </Teleport>
   <v-app class="oc-app">
     <MenuBar />
     <v-main class="oc-main">
@@ -18,6 +23,48 @@ body,
   font-family: "Source Sans 3", "Segoe UI", sans-serif !important;
 }
 
+/* Fleet atmosphere lives on body (Teleport), never shares a filter layer with UI. */
+.oc-fleet-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #f4ecd0;
+}
+
+.oc-fleet-bg__img {
+  position: absolute;
+  inset: -28px;
+  width: calc(100% + 56px);
+  height: calc(100% + 56px);
+  object-fit: cover;
+  /* Bias toward the vans — the photo’s upper third is mostly pale sky */
+  object-position: center 70%;
+  filter: blur(12px);
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.oc-fleet-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Soft brand wash — light enough that the lot stays visible */
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, #f4ecd0 42%, transparent) 0%,
+    color-mix(in srgb, #f4ecd0 18%, transparent) 45%,
+    color-mix(in srgb, #f4ecd0 22%, transparent) 100%
+  );
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+}
+
 .oc-app {
   font-family: "Source Sans 3", "Segoe UI", sans-serif !important;
   font-size: 1rem;
@@ -25,11 +72,35 @@ body,
   line-height: 1.5;
   letter-spacing: 0.01em;
   caret-color: rgb(var(--v-theme-primary));
-  background: rgb(var(--v-theme-background)) !important;
+  background: transparent !important;
 }
 
-.oc-main {
-  background: rgb(var(--v-theme-background));
+.oc-main,
+.oc-app .v-main__wrap {
+  background: transparent !important;
+}
+
+.oc-schedule-table {
+  background-color: rgb(var(--v-theme-secondary-container)) !important;
+}
+
+.oc-empty-panel,
+.oc-schedule-strip,
+.v-card {
+  background-color: rgb(var(--v-theme-surface)) !important;
+}
+
+.oc-page-header,
+.v-container > h1.text-h4,
+.v-container > .text-h4 {
+  text-shadow: 0 0 18px #f4ecd0, 0 1px 0 color-mix(in srgb, #f4ecd0 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-fleet-bg__img {
+    filter: blur(6px);
+    opacity: 0.7;
+  }
 }
 
 .oc-app ::-webkit-scrollbar {

@@ -53,6 +53,7 @@ web
 
 - `frontend/public/brand/oc-logo-white.png` — app bar (on maroon)
 - `frontend/public/brand/oc-logo-maroon.png` — login / light surfaces
+- `frontend/public/brand/fleet-lot.jpg` — fixed blurred fleet-lot atmosphere behind the app shell (cream wash overlay)
 
 ## Motion
 
