@@ -96,7 +96,7 @@ async function signOut() {
         width="40"
         height="34"
       />
-      <span class="oc-brand-title">OC Vehicle Scheduling</span>
+      <span class="oc-brand-title">Vehicle Scheduling</span>
     </router-link>
 
     <template v-if="user && useInlineNav">

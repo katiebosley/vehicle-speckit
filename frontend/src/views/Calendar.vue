@@ -121,7 +121,7 @@ onMounted(async () => {
         <v-select
           v-model="vehicleId"
           :items="vehicleOptions"
-          item-title="name"
+          item-title="displayName"
           item-value="id"
           label="Vehicle"
           clearable
