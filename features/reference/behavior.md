@@ -51,8 +51,7 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 
 | Rule | Enforcement | Provenance |
 |------|-------------|------------|
-| Google Identity Services is the only production sign-in; no passwords or register screen | `Login.vue`, `auth.controller.js` | FR-001 |
-| Non-production `POST /login/demo` issues a session for an active user of a chosen role; Vite DEV shows Demo mode on login | `Login.vue`, `auth.controller.js` | FR-018 |
+| Google Identity Services is the only sign-in; no passwords or register screen | `Login.vue`, `auth.controller.js` | FR-001 |
 | Google ID token verified with `GOOGLE_CLIENT_ID` as audience; unset ID refuses all sign-ins | `auth.controller.js` | FR-002 |
 | Only `oc.edu` and `eagles.oc.edu` emails may sign in | `auth.config.js` `allowedEmailDomains` | FR-003 (domain list chosen pending clarification) |
 | Lookup order: `google_id`, then email (links seeded users); else create `requestor` | `auth.controller.js` | FR-004 |

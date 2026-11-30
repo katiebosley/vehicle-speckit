@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 
 vi.mock("../src/services/authServices.js", () => ({
-  default: { loginUser: vi.fn(), demoLogin: vi.fn(), logoutUser: vi.fn() },
+  default: { loginUser: vi.fn(), logoutUser: vi.fn() },
 }));
 
 import authServices from "../src/services/authServices.js";
@@ -126,31 +126,6 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
 
       expect(authServices.loginUser).not.toHaveBeenCalled();
       expect(wrapper.find(".v-alert").exists()).toBe(false);
-    });
-  });
-
-  describe("US-1.9 — Enter demo mode without Google (local UI only)", () => {
-    it("Developer enters demo mode as admin", async () => {
-      const session = {
-        userId: 1,
-        email: "admin@oc.edu",
-        firstName: "Ada",
-        lastName: "Admin",
-        role: "admin",
-        isApprovedDriver: false,
-        token: "demo-token",
-      };
-      authServices.demoLogin.mockResolvedValue({ data: session });
-
-      const { wrapper, router } = await mountLogin();
-
-      expect(wrapper.find("[data-test='demo-mode']").exists()).toBe(true);
-      await wrapper.find("[data-test='demo-admin']").trigger("click");
-      await flushPromises();
-
-      expect(authServices.demoLogin).toHaveBeenCalledWith("admin");
-      expect(Utils.getStore("user")).toEqual(session);
-      expect(router.currentRoute.value.name).toBe("home");
     });
   });
 });

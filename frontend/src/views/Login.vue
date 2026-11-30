@@ -5,17 +5,11 @@ import Utils from "../config/utils.js";
 import authServices from "../services/authServices.js";
 
 const GOOGLE_IDENTITY_SRC = "https://accounts.google.com/gsi/client";
-const DEMO_ROLES = [
-  { role: "admin", label: "Demo as admin" },
-  { role: "area_admin", label: "Demo as area admin" },
-  { role: "requestor", label: "Demo as requestor" },
-];
 
 const router = useRouter();
 const googleButton = ref(null);
 const loading = ref(false);
 const error = ref("");
-const showDemo = import.meta.env.DEV;
 
 function loadGoogleIdentity() {
   if (window.google?.accounts?.id) {
@@ -33,12 +27,6 @@ function loadGoogleIdentity() {
   });
 }
 
-async function applySession(res) {
-  Utils.setStore("user", res.data);
-  window.dispatchEvent(new CustomEvent("user-changed"));
-  await router.push({ name: "home" });
-}
-
 async function handleCredential(response) {
   if (!response?.credential) {
     return;
@@ -49,23 +37,11 @@ async function handleCredential(response) {
 
   try {
     const res = await authServices.loginUser(response.credential);
-    await applySession(res);
+    Utils.setStore("user", res.data);
+    window.dispatchEvent(new CustomEvent("user-changed"));
+    await router.push({ name: "home" });
   } catch (err) {
     error.value = err.response?.data?.message || "Google sign-in failed.";
-  } finally {
-    loading.value = false;
-  }
-}
-
-async function handleDemoLogin(role) {
-  loading.value = true;
-  error.value = "";
-
-  try {
-    const res = await authServices.demoLogin(role);
-    await applySession(res);
-  } catch (err) {
-    error.value = err.response?.data?.message || "Demo sign-in failed.";
   } finally {
     loading.value = false;
   }
@@ -109,25 +85,6 @@ onMounted(async () => {
           </div>
 
           <div ref="googleButton" class="d-flex justify-center" data-test="google-button" />
-
-          <div v-if="showDemo" class="mt-8" data-test="demo-mode">
-            <p class="text-caption text-medium-emphasis mb-3 text-center">
-              Demo mode (local only)
-            </p>
-            <div class="d-flex flex-column ga-2">
-              <v-btn
-                v-for="option in DEMO_ROLES"
-                :key="option.role"
-                variant="outlined"
-                color="secondary"
-                :loading="loading"
-                :data-test="`demo-${option.role}`"
-                @click="handleDemoLogin(option.role)"
-              >
-                {{ option.label }}
-              </v-btn>
-            </div>
-          </div>
 
           <v-progress-linear
             v-if="loading"

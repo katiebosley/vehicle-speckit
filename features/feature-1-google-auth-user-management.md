@@ -91,23 +91,13 @@
 **Independent test:** Open **Profile** from `MenuBar`, change phone, save; reload shows the new phone  
 **Acceptance scenarios:** see ### US-1.8 under Acceptance Criteria
 
-### US-1.9: Enter demo mode without Google (local UI only)
-
-**As** a developer working on the UI locally  
-**I want to** enter a demo session for a chosen role without Google sign-in  
-**So that** I can exercise role-gated screens without OAuth
-
-**Priority:** P3  
-**Independent test:** On the login page in Vite dev mode, click **Demo as admin**; land on `home` with a real session for a seeded admin  
-**Acceptance scenarios:** see ### US-1.9 under Acceptance Criteria
-
 ---
 
 ## Requirements
 
 ### Functional Requirements
 
-- **FR-001**: Users MUST sign in only with Google Identity Services in production. The frontend obtains a Google ID token (`credential`) and sends it to `POST /vehicle-t2/login`. There MUST be no username/password login and no register screen or endpoint. Non-production demo login is allowed only as specified in **FR-018**.
+- **FR-001**: Users MUST sign in only with Google Identity Services. The frontend obtains a Google ID token (`credential`) and sends it to `POST /vehicle-t2/login`. There MUST be no username/password login and no register screen or endpoint.
 - **FR-002**: The backend MUST verify the ID token with `google-auth-library` (`OAuth2Client.verifyIdToken`) using the `GOOGLE_CLIENT_ID` environment variable as the audience. A missing, malformed, expired, or wrong-audience token MUST return `401` with `{ "message": "Google sign-in failed." }`.
 - **FR-003**: Only OC Google accounts MAY sign in. A verified token whose email domain is not an allowed OC domain MUST return `403` with `{ "message": "Sign in with your OC Google account." }` and MUST NOT create a user.
 - **FR-004**: On a verified sign-in the backend MUST find the user by `google_id`. If none matches, it MUST find the user by `email` (case-insensitive) and store the Google `sub` in `google_id` (links seeded users). If neither matches, it MUST create a user with `role` `requestor`, `is_approved_driver` `false`, `is_active` `true`, and `first_name` / `last_name` from the token's `given_name` / `family_name`. An existing user's `role` MUST NOT change on sign-in.
@@ -124,7 +114,6 @@
 - **FR-015**: `GET /vehicle-t2/profile` and `PUT /vehicle-t2/profile` MUST require a session and MUST only read or write the signed-in user (`req.user.id`). `PUT` MUST only change `firstName`, `lastName`, and `phone`; `role`, `email`, `isApprovedDriver`, `licenseExpiration`, and `isActive` in the body MUST be ignored. `firstName` and `lastName` MUST be required, trimmed, and at most 100 characters. `phone` is optional, trimmed, at most 20 characters; too-long message: **"Phone must be 20 characters or fewer."**
 - **FR-016**: This feature MUST provide `npm run promote-admin --prefix backend -- <email>` (script in `backend/app/scripts/`) that sets `role` to `admin` for an existing user with that email, and exits with a non-zero code and a clear message if no user has that email. This bootstraps the first admin before [Feature 2](feature-2-areas-area-admins-deploy.md) seed data exists.
 - **FR-017**: API responses MUST NOT include `google_id`. User JSON uses camelCase keys (`firstName`, `lastName`, `isApprovedDriver`, `licenseExpiration`, `isActive`) mapped to the snake_case columns in **Data Model Requirements**.
-- **FR-018**: When `NODE_ENV` is not `production`, the backend MUST expose `POST /vehicle-t2/login/demo` that issues a normal session (same response shape as Google login) for an existing active user with the requested `role` (`admin`, `area_admin`, or `requestor`) without verifying Google. Missing/invalid `role` → `400` with `{ "message": "Role must be admin, area_admin, or requestor." }`. No matching active user → `404` with `{ "message": "No demo user for that role. Run npm run seed." }`. In `production`, the route MUST respond `404` with `{ "message": "Not found." }` and MUST NOT create a session. The login page MUST show a **Demo mode** control only when `import.meta.env.DEV` is true; it MUST call `authServices.demoLogin(role)` and store the session like Google sign-in. This path is temporary local UI ergonomics and MUST be removed when no longer needed.
 
 ---
 
@@ -179,7 +168,6 @@ Each user owns their own profile. Only admins can see or change other users. Lat
 | Method | Endpoint                 | Auth       | Purpose                                                      |
 | ------ | ------------------------ | ---------- | ------------------------------------------------------------ |
 | `POST` | `/vehicle-t2/login`         | No         | Verify Google credential, find/create user, return session   |
-| `POST` | `/vehicle-t2/login/demo`    | No         | Non-production only: session for an active user of `role`    |
 | `POST` | `/vehicle-t2/logout`        | Yes        | Invalidate current session token                             |
 | `GET`  | `/vehicle-t2/users`         | Yes, admin | List all users; optional `?search=`                          |
 | `GET`  | `/vehicle-t2/users/:userId` | Yes, admin | Fetch one user                                               |
@@ -695,34 +683,6 @@ Team ERD (target model for all features): [`docs/erd/vehicle-scheduling-erd.png`
 
 ---
 
-### US-1.9 — Enter demo mode without Google (local UI only)
-
-#### Scenario: Developer enters demo mode as admin
-
-- **Given** `NODE_ENV` is not `production`
-- **And** an active user with role `admin` exists
-- **And** I am on the login page in Vite development mode
-- **When** I choose **Demo as admin**
-- **Then** `POST /vehicle-t2/login/demo` returns `200` with `role` `admin` and a `token`
-- **And** a session row is created or reused
-- **And** I am redirected to the home page
-- **And** my session is stored in `localStorage` under the key `user`
-
-#### Scenario: Demo login rejects an invalid role
-
-- **Given** `NODE_ENV` is not `production`
-- **When** I send `POST /vehicle-t2/login/demo` with `{ "role": "superuser" }`
-- **Then** the API returns `400` with `{ "message": "Role must be admin, area_admin, or requestor." }`
-
-#### Scenario: Demo login is unavailable in production
-
-- **Given** `NODE_ENV` is `production`
-- **When** I send `POST /vehicle-t2/login/demo` with `{ "role": "admin" }`
-- **Then** the API returns `404` with `{ "message": "Not found." }`
-- **And** no session is created
-
----
-
 ## Test Coverage Map
 
 Each scenario above must map to at least one automated test.
@@ -771,9 +731,6 @@ Each scenario above must map to at least one automated test.
 | US-1.8 | User saves profile with a missing first name             | `frontend/tests/Profile.test.js`                                      | `User saves profile with a missing first name`             |
 | US-1.8 | User saves profile with a phone that is too long         | `frontend/tests/Profile.test.js`                                      | `User saves profile with a phone that is too long`         |
 | US-1.8 | User cannot change their own role through the profile    | `backend/tests/profile.test.js`                                       | `User cannot change their own role through the profile`    |
-| US-1.9 | Developer enters demo mode as admin                      | `backend/tests/auth.test.js`, `frontend/tests/Login.test.js`          | `Developer enters demo mode as admin`                      |
-| US-1.9 | Demo login rejects an invalid role                       | `backend/tests/auth.test.js`                                          | `Demo login rejects an invalid role`                       |
-| US-1.9 | Demo login is unavailable in production                  | `backend/tests/auth.test.js`                                          | `Demo login is unavailable in production`                  |
 
 ---
 
