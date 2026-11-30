@@ -44,7 +44,7 @@ Hex values live **only** in `plugins/vuetify.js`. Views use theme color names / 
 
 ## Signature move
 
-Requests and assignments read as **schedule blocks**: departure (and return when shown) lead; **status is a stamped period marker** (`.oc-status`) that remains visible when state changes. Prefer `.oc-schedule-table` for desktop lists.
+Requests and assignments read as **schedule blocks**: departure (and return when shown) lead; **status is a stamped period marker** (`.oc-status`) that remains visible when state changes. Prefer `.oc-schedule-table` for desktop lists; table header bars use OC Salmon (`#F68D76`) with OC Maroon text (`#811429`).
 
 ## Spacing & shape
 

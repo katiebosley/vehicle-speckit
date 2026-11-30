@@ -36,7 +36,7 @@ web
 
 - Top app bar shell (primary maroon) with OC logo + product title → home
 - Page header pattern: title + primary CTA (`.oc-page-header`)
-- Desktop lists: `.oc-schedule-table` with uppercase column headers and hairlines
+- Desktop lists: `.oc-schedule-table` with uppercase column headers on OC Salmon (`#F68D76`) bars with OC Maroon (`#811429`) text and hairlines
 - Mobile: schedule strips / cards under `md`
 - Cards: flat + border, not elevated stacks
 

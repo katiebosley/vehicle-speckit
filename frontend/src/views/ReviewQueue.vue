@@ -124,12 +124,42 @@ function toIso(value) {
   return value ? new Date(value).toISOString() : null;
 }
 
+function vehicleLabel(vehicle) {
+  if (!vehicle) {
+    return "";
+  }
+  const labeled = String(vehicle.displayName || vehicle.name || "").trim();
+  if (labeled) {
+    return labeled;
+  }
+  if (vehicle.license_plate) {
+    return vehicle.license_plate;
+  }
+  return `Vehicle #${vehicle.id}`;
+}
+
 async function loadPickers(request) {
   const [vehicleResponse, driverResponse] = await Promise.all([
     reviewServices.availableVehicles(request.id),
     reviewServices.eligibleDrivers(request.id),
   ]);
-  vehicles.value = vehicleResponse.data;
+  const byId = new Map(
+    (vehicleResponse.data || []).map((vehicle) => [
+      vehicle.id,
+      { ...vehicle, name: vehicleLabel(vehicle) },
+    ])
+  );
+  for (const assignment of request.assignments || []) {
+    if (assignment.vehicle_id != null && !byId.has(assignment.vehicle_id)) {
+      byId.set(assignment.vehicle_id, {
+        id: assignment.vehicle_id,
+        name: assignment.vehicle_name || `Vehicle #${assignment.vehicle_id}`,
+        capacity: assignment.capacity,
+        license_plate: assignment.license_plate,
+      });
+    }
+  }
+  vehicles.value = [...byId.values()];
   drivers.value = driverResponse.data;
 }
 

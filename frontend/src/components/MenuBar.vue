@@ -15,10 +15,18 @@ const NAV_ITEMS = [
   { title: "Profile", name: "profile" },
 ];
 
+/** Inline nav for admin links + name + Sign out; drawer below this width. */
+const INLINE_NAV_MIN_WIDTH = 1100;
+
 const route = useRoute();
 const router = useRouter();
 const user = ref(Utils.getStore("user"));
 const drawer = ref(false);
+const useInlineNav = ref(
+  typeof window !== "undefined" ? window.matchMedia(`(min-width: ${INLINE_NAV_MIN_WIDTH}px)`).matches : true
+);
+
+let mediaQuery;
 
 const refreshUser = () => {
   user.value = Utils.getStore("user");
@@ -28,12 +36,29 @@ const navItems = computed(() =>
   user.value ? NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.value.role)) : []
 );
 
+function onViewportChange(event) {
+  useInlineNav.value = event.matches;
+  if (event.matches) {
+    drawer.value = false;
+  }
+}
+
 watch(() => route.fullPath, () => {
   refreshUser();
   drawer.value = false;
 });
-onMounted(() => window.addEventListener("user-changed", refreshUser));
-onBeforeUnmount(() => window.removeEventListener("user-changed", refreshUser));
+
+onMounted(() => {
+  window.addEventListener("user-changed", refreshUser);
+  mediaQuery = window.matchMedia(`(min-width: ${INLINE_NAV_MIN_WIDTH}px)`);
+  useInlineNav.value = mediaQuery.matches;
+  mediaQuery.addEventListener("change", onViewportChange);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("user-changed", refreshUser);
+  mediaQuery?.removeEventListener("change", onViewportChange);
+});
 
 async function signOut() {
   drawer.value = false;
@@ -52,8 +77,7 @@ async function signOut() {
 <template>
   <v-app-bar color="primary" flat height="56" class="oc-app-bar px-2">
     <v-app-bar-nav-icon
-      v-if="user"
-      class="d-md-none"
+      v-if="user && !useInlineNav"
       aria-label="Open menu"
       data-test="nav-menu"
       @click="drawer = !drawer"
@@ -75,8 +99,8 @@ async function signOut() {
       <span class="oc-brand-title">OC Vehicle Scheduling</span>
     </router-link>
 
-    <template v-if="user">
-      <div class="d-none d-md-flex align-center flex-grow-1 justify-end ga-1">
+    <template v-if="user && useInlineNav">
+      <div class="d-flex align-center flex-grow-1 justify-end ga-1 oc-inline-nav">
         <v-btn
           v-for="item in navItems"
           :key="item.name"
@@ -100,9 +124,8 @@ async function signOut() {
   </v-app-bar>
 
   <v-navigation-drawer
-    v-if="user"
+    v-if="user && !useInlineNav"
     v-model="drawer"
-    class="d-md-none"
     temporary
     location="start"
     width="280"
@@ -172,11 +195,16 @@ async function signOut() {
   text-overflow: clip;
 }
 
+.oc-inline-nav {
+  min-width: 0;
+}
+
 .oc-nav-link {
   text-transform: none;
   font-weight: 500;
   letter-spacing: 0.01em;
   opacity: 0.88;
+  flex: 0 0 auto;
 }
 
 .oc-nav-link.v-btn--active {
@@ -194,6 +222,7 @@ async function signOut() {
   text-decoration: none;
   color: inherit;
   cursor: pointer;
+  flex: 0 0 auto;
 }
 
 .oc-user-chip:hover,
@@ -214,5 +243,6 @@ async function signOut() {
   font-weight: 600;
   border-color: rgba(255, 255, 255, 0.55) !important;
   color: inherit !important;
+  flex: 0 0 auto;
 }
 </style>

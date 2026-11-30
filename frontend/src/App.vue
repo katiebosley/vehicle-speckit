@@ -194,7 +194,7 @@ body,
   border: 1px solid rgb(var(--v-theme-surface-variant));
   border-radius: 8px;
   overflow: hidden;
-  background: rgb(var(--v-theme-surface));
+  background: rgb(var(--v-theme-secondary-container));
 }
 
 .oc-schedule-table tbody tr.oc-schedule-row {
@@ -202,7 +202,7 @@ body,
 }
 
 .oc-schedule-table tbody tr.oc-schedule-row:hover {
-  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 6%, white);
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 8%, rgb(var(--v-theme-secondary-container)));
 }
 
 .oc-schedule-table tbody tr.oc-schedule-row:focus-visible {
@@ -215,12 +215,12 @@ body,
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-secondary));
+  color: #FFFFFF;
   padding-block: 0.75rem !important;
   padding-inline: 1rem !important;
   vertical-align: middle;
   border-bottom: 1px solid rgb(var(--v-theme-surface-variant)) !important;
-  background: color-mix(in srgb, rgb(var(--v-theme-background)) 80%, white);
+  background: #811429;
 }
 
 .oc-schedule-table tbody td {
@@ -272,5 +272,32 @@ body,
 .v-application :focus-visible {
   outline: 2px solid rgb(var(--v-theme-primary));
   outline-offset: 2px;
+}
+
+/* Text fields: no focus outline / border emphasis */
+.v-application .v-field input:focus,
+.v-application .v-field input:focus-visible,
+.v-application .v-field textarea:focus,
+.v-application .v-field textarea:focus-visible {
+  outline: none !important;
+}
+
+.v-application .v-field--focused .v-field__outline {
+  color: rgba(var(--v-border-color), var(--v-border-opacity)) !important;
+}
+
+.v-application .v-field--focused:not(.v-field--error) .v-label {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)) !important;
+}
+
+/* Select/combobox menus: keep item labels readable on light active fills */
+.v-overlay-container .v-list-item,
+.v-overlay-container .v-list-item .v-list-item-title,
+.v-overlay-container .v-list-item .v-list-item-subtitle {
+  color: #48111c !important;
+}
+
+.v-overlay-container .v-list-item--active {
+  background: color-mix(in srgb, #811429 14%, white) !important;
 }
 </style>

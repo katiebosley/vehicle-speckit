@@ -78,6 +78,16 @@ function signInAs(role, overrides = {}) {
 beforeEach(() => {
   localStorage.clear();
   window.google = { accounts: { id: { disableAutoSelect: vi.fn() } } };
+  // Wide viewport so inline nav (name + Sign out) is used in tests
+  window.matchMedia = vi.fn().mockImplementation((query) => ({
+    matches: true,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
 });
 
 afterEach(() => {
