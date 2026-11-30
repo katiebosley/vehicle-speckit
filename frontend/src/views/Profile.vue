@@ -2,15 +2,16 @@
 import { onMounted, reactive, ref } from "vue";
 import Utils from "../config/utils.js";
 import profileServices from "../services/profileServices.js";
-import { roleLabel } from "../utils/roles.js";
+import { ROLE_OPTIONS } from "../utils/roles.js";
 
 const formRef = ref(null);
 const profile = ref(null);
 const loading = ref(false);
 const saving = ref(false);
+const switchingRole = ref(false);
 const error = ref("");
 const success = ref("");
-const form = reactive({ firstName: "", lastName: "", phone: "" });
+const form = reactive({ firstName: "", lastName: "", phone: "", role: "requestor" });
 
 const nameRules = [
   (value) => !!value?.trim() || "Required",
@@ -25,6 +26,7 @@ function fillForm(data) {
   form.firstName = data.firstName;
   form.lastName = data.lastName;
   form.phone = data.phone ?? "";
+  form.role = data.role;
 }
 
 onMounted(async () => {
@@ -55,7 +57,7 @@ async function save() {
       lastName: form.lastName.trim(),
       phone: form.phone?.trim() ?? "",
     });
-    fillForm(res.data);
+    fillForm({ ...res.data, role: form.role });
     Utils.setStore("user", {
       ...Utils.getStore("user"),
       firstName: res.data.firstName,
@@ -67,6 +69,32 @@ async function save() {
     error.value = err.response?.data?.message || "Could not save profile.";
   } finally {
     saving.value = false;
+  }
+}
+
+async function onRoleChange(role) {
+  if (!role || role === profile.value?.role) {
+    return;
+  }
+
+  switchingRole.value = true;
+  error.value = "";
+  success.value = "";
+
+  try {
+    const res = await profileServices.updateTestingRole(role);
+    fillForm(res.data);
+    Utils.setStore("user", {
+      ...Utils.getStore("user"),
+      role: res.data.role,
+    });
+    window.dispatchEvent(new CustomEvent("user-changed"));
+    success.value = `Role switched to ${ROLE_OPTIONS.find((option) => option.value === res.data.role)?.title ?? res.data.role} (testing).`;
+  } catch (err) {
+    form.role = profile.value?.role ?? "requestor";
+    error.value = err.response?.data?.message || "Could not switch role.";
+  } finally {
+    switchingRole.value = false;
   }
 }
 </script>
@@ -107,11 +135,16 @@ async function save() {
             <v-text-field label="Email" :model-value="profile.email" readonly data-test="email" />
           </v-col>
           <v-col cols="12" md="4">
-            <v-text-field
-              label="Role"
-              :model-value="roleLabel(profile.role)"
-              readonly
+            <v-select
+              v-model="form.role"
+              label="Role (testing)"
+              :items="ROLE_OPTIONS"
+              item-title="title"
+              item-value="value"
+              :loading="switchingRole"
+              :disabled="switchingRole"
               data-test="role"
+              @update:model-value="onRoleChange"
             />
           </v-col>
           <v-col cols="12" md="4">

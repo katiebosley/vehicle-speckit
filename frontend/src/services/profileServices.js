@@ -7,4 +7,7 @@ export default {
   updateProfile(data) {
     return apiClient.put("profile", data);
   },
+  updateTestingRole(role) {
+    return apiClient.put("profile/testing-role", { role });
+  },
 };
