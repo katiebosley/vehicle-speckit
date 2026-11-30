@@ -9,6 +9,7 @@ API mount path is `/vehicle-t2` (see `backend/server.js`).
 | Method | Endpoint                    | Auth       | Purpose                                                    | Feature |
 | ------ | --------------------------- | ---------- | ---------------------------------------------------------- | ------- |
 | `POST` | `/vehicle-t2/login`         | No         | Verify Google credential, find/create user, return session | 1       |
+| `POST` | `/vehicle-t2/login/demo`    | No         | Non-production: session for active user of requested `role` | 1       |
 | `POST` | `/vehicle-t2/logout`        | Yes        | Invalidate the current session token                       | 1       |
 | `GET`  | `/vehicle-t2/users`         | Yes, admin | List users ordered by last, first name; optional `?search=` | 1       |
 | `GET`  | `/vehicle-t2/users/:userId` | Yes, admin | Fetch one user                                             | 1       |
@@ -39,6 +40,18 @@ Success `200`:
 | `401`  | `Google sign-in failed.`                 | Missing/invalid/expired/wrong-audience credential, or `GOOGLE_CLIENT_ID` unset |
 | `403`  | `Sign in with your OC Google account.`   | Email domain not `oc.edu` / `eagles.oc.edu`     |
 | `403`  | `Your account has been deactivated.`     | `isActive` is `false`                           |
+
+### `POST /login/demo` (non-production only — FR-018)
+
+Request: `{ "role": "admin" | "area_admin" | "requestor" }`
+
+Success `200`: same shape as Google `POST /login`.
+
+| Status | Message | When |
+| ------ | ------- | ---- |
+| `400` | `Role must be admin, area_admin, or requestor.` | Missing/invalid `role` |
+| `404` | `No demo user for that role. Run npm run seed.` | No active user with that role |
+| `404` | `Not found.` | `NODE_ENV === "production"` |
 
 ### User object (`/users…`, `/profile`)
 

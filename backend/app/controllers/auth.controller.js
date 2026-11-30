@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
 import { Op } from "sequelize";
 import db from "../models/index.js";
+import { ROLES } from "../models/user.model.js";
 import authConfig from "../config/auth.config.js";
 import logger from "../config/logger.js";
 import { getBearerToken } from "../authorization/authorization.js";
@@ -11,6 +12,16 @@ const Session = db.session;
 const googleClient = new OAuth2Client();
 
 const exports = {};
+
+const sessionPayload = (user, session) => ({
+  userId: user.id,
+  email: user.email,
+  firstName: user.firstName,
+  lastName: user.lastName,
+  role: user.role,
+  isApprovedDriver: user.isApprovedDriver,
+  token: session.token,
+});
 
 const verifyGoogleCredential = async (credential) => {
   if (!credential || typeof credential !== "string") {
@@ -106,17 +117,37 @@ exports.login = async (req, res) => {
 
     const session = await findOrCreateSession(user);
 
-    return res.send({
-      userId: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      role: user.role,
-      isApprovedDriver: user.isApprovedDriver,
-      token: session.token,
-    });
+    return res.send(sessionPayload(user, session));
   } catch (err) {
     logger.error(`login failed: ${err.message}`);
+    return res.status(500).send({ message: "Could not sign in." });
+  }
+};
+
+exports.demoLogin = async (req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(404).send({ message: "Not found." });
+  }
+
+  const role = req.body?.role;
+  if (!ROLES.includes(role)) {
+    return res.status(400).send({ message: "Role must be admin, area_admin, or requestor." });
+  }
+
+  try {
+    const user = await User.findOne({
+      where: { role, isActive: true },
+      order: [["id", "ASC"]],
+    });
+
+    if (!user) {
+      return res.status(404).send({ message: "No demo user for that role. Run npm run seed." });
+    }
+
+    const session = await findOrCreateSession(user);
+    return res.send(sessionPayload(user, session));
+  } catch (err) {
+    logger.error(`demoLogin failed: ${err.message}`);
     return res.status(500).send({ message: "Could not sign in." });
   }
 };

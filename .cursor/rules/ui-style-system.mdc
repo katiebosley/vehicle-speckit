@@ -1,10 +1,10 @@
 ---
-description: Registrar Schedule Grid — Vuetify 4 design system (NO Tailwind).
+description: OC Campus Ops — Vuetify 4 design system (NO Tailwind).
 globs: "frontend/**/*.vue, frontend/src/plugins/**/*"
 ---
 # UI Style System
 
-**Registrar Schedule Grid** — Operate visual world for OC Vehicle Scheduling: daylight neutrals, slate-blue shell, requests as timed schedule blocks with stamped status markers.
+**OC Campus Ops** — Operate visual world for OC Vehicle Scheduling: official OC maroon shell, cream ground, silver chrome, stamped status markers.
 
 Vuetify 4 only — no Tailwind, no Options API.
 
@@ -20,15 +20,16 @@ Hex values live **only** in `plugins/vuetify.js`. Views use theme color names / 
 
 | Token | Hex | Role |
 |-------|-----|------|
-| `primary` | `#2F5D8A` | Slate-blue shell, CTAs, links |
-| `primary-container` | `#D6E4F2` | Soft selected / pending fills |
+| `primary` | `#811429` | OC Maroon shell, CTAs, links |
+| `primary-container` | `#F0D5DA` | Soft selected / pending fills |
 | `on-primary` | `#FFFFFF` | Text on primary |
-| `secondary` | `#5A6573` | Muted labels, secondary actions |
+| `secondary` | `#708E9A` | OC Storm muted labels |
+| `secondary-container` | `#D5DFE7` | OC Silver |
 | `surface` | `#FFFFFF` | Work surfaces, panels |
-| `surface-variant` | `#E8ECF0` | Hairlines, table chrome |
-| `background` | `#F4F6F8` | Page ground (cool daylight) |
-| `on-surface` / `on-background` | `#1A2332` | Body ink |
-| `outline` | `#9AA3AE` | Borders |
+| `surface-variant` | `#E8EEF2` | Hairlines, readonly field fills |
+| `background` | `#F4ECD0` | OC Cream page ground |
+| `on-surface` / `on-background` | `#48111C` | OC Dark Maroon body ink |
+| `outline` | `#9AA8B0` | Borders |
 | `warning` | `#C45C26` | Cancelled / denied stamps |
 
 ## Typography
@@ -60,7 +61,7 @@ Requests and assignments read as **schedule blocks**: departure (and return when
 </v-app>
 ```
 
-`MenuBar`: primary-colored app bar; desktop inline nav; mobile hamburger + drawer. Visible on login without nav items.
+`MenuBar`: primary maroon app bar with OC logo + **OC Vehicle Scheduling** (→ `home`, fully readable); desktop inline nav; user name + **Profile** adjacent; mobile hamburger + drawer. Visible on login without nav items.
 
 ## Components
 
@@ -68,8 +69,10 @@ Requests and assignments read as **schedule blocks**: departure (and return when
 *   Secondary: `variant="text"` or `outlined` + `color="secondary"`
 *   Page chrome: `.oc-page-header` for title + CTA row
 *   Inputs: outlined, comfortable density (theme defaults)
+*   Readonly fields: `.oc-field-readonly` / muted `surface-variant` fill
 *   Errors: `<v-alert type="error">`
 *   Dialogs: `v-dialog` for create/confirm flows
+*   Brand assets: `/brand/oc-logo-white.png`, `/brand/oc-logo-maroon.png`
 
 ## View states
 

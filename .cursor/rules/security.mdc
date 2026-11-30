@@ -5,7 +5,7 @@ globs: "backend/app/**/*"
 # Security & Access Control
 
 ## Authentication Flow (Google sign-in — ADR-0002)
-1.  `POST /login` receives `{ credential }` (Google ID token). There are no passwords and no register endpoint.
+1.  `POST /login` receives `{ credential }` (Google ID token). There are no passwords and no register endpoint. Non-production only: `POST /login/demo` with `{ role }` (FR-018) issues a normal session for an active user of that role; production returns `404`.
 2.  Verify with `google-auth-library` `OAuth2Client.verifyIdToken({ idToken, audience: GOOGLE_CLIENT_ID })`. Missing/invalid token or unset `GOOGLE_CLIENT_ID` → `401` `Google sign-in failed.`
 3.  Allow only emails in `authConfig.allowedEmailDomains` (`oc.edu`, `eagles.oc.edu`) → else `403`; never create a user for a rejected domain.
 4.  Find user by `googleId`, then by lowercase email (link seeded users); else create a `requestor`. Never change an existing role at sign-in.

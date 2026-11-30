@@ -36,7 +36,7 @@
 | Edit is allowed only while `status` is `pending`, and it does not change review fields or `requesterId`. | `400` `{ "message": "Only pending requests can be edited." }` |
 | Cancel is allowed for `pending`, and for `approved` when `departureAt` is still in the future. Other cases stay unchanged. | `400` `{ "message": "This request cannot be cancelled." }` |
 | Detail includes review notes and assignment summaries when those values exist. Assignment rows are not written here. | `GET /vehicle-t2/requests/:id` |
-| **My Requests** is in the menu for `requestor` only, at `/my-requests`. | `MenuBar.vue`, `router.js` |
+| **My Requests** is in the menu for `requestor` only, at `/my-requests`. List leads with schedule (departure–return), then purpose, area, stamped status; error alert includes Retry. | `MenuBar.vue`, `router.js`, `MyRequests.vue` |
 
 These files answer: *"What rules does the app enforce right now?"*  
 They do **not** authorize new scope — implement only from `features/feature-*.md`.
@@ -51,7 +51,8 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 
 | Rule | Enforcement | Provenance |
 |------|-------------|------------|
-| Google Identity Services is the only sign-in; no passwords or register screen | `Login.vue`, `auth.controller.js` | FR-001 |
+| Google Identity Services is the only production sign-in; no passwords or register screen | `Login.vue`, `auth.controller.js` | FR-001 |
+| Non-production `POST /login/demo` issues a session for an active user of a chosen role; Vite DEV shows Demo mode on login | `Login.vue`, `auth.controller.js` | FR-018 |
 | Google ID token verified with `GOOGLE_CLIENT_ID` as audience; unset ID refuses all sign-ins | `auth.controller.js` | FR-002 |
 | Only `oc.edu` and `eagles.oc.edu` emails may sign in | `auth.config.js` `allowedEmailDomains` | FR-003 (domain list chosen pending clarification) |
 | Lookup order: `google_id`, then email (links seeded users); else create `requestor` | `auth.controller.js` | FR-004 |

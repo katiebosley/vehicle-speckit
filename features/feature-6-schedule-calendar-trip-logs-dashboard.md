@@ -297,7 +297,7 @@ Mount: `/vehicle`. Auth: Yes. Flat JSON; errors `{ "message": "..." }`.
 
 ### [View: Availability helper] — used from request flow and/or standalone
 
-*   Inputs: vehicle type, departure, return
+*   Inputs: vehicle type, trip **date range** (one calendar for departure and return dates), **Departure time**, **Return time** (combined into `departureAt` / `returnAt` for the API)
 *   Action: **Check availability**
 *   Results list free vehicles; empty: `"No vehicles of this type are free for those dates."`
 *   May live on New Request (Feature 4) as a panel calling Feature 6 API, or route `availability` — prefer panel on request form plus optional MenuBar entry for all roles labeled **Check availability** if useful for demo

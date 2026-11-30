@@ -255,16 +255,17 @@ When none exist: `"assignments": []`.
 *   Purpose: show the signed-in requestor’s reservations
 *   Router: allow role `requestor` only (Feature 1 FR-010 pattern)
 *   Primary action: **New Request** (`oc-cta`) → navigate to `request-new`
-*   List columns/fields: purpose (or destination), area name if available, departure, status, newest first
-*   Row opens `request-detail`
+*   List columns/fields: schedule window (departure–return, no seconds), purpose (or destination), area name if available, status, newest first
+*   Schedule leads the row (desktop table and mobile schedule strips); status is a stamped marker only (not repeated in purpose copy)
+*   Row opens `request-detail` (whole row / strip is the hit target)
 *   **Empty state:** `"No requests yet. Create your first request."`
 *   **Loading:** progress/skeleton while fetching
-*   **Error:** `<v-alert type="error">` with API `message`
+*   **Error:** `<v-alert type="error">` with API `message` and a **Retry** control that reloads the list
 
 ### [View: New Request] — route name `request-new`
 
 *   Heading: **New Request**
-*   Fields: Area (select from `GET /vehicle-t2/areas`), Purpose, Destination, Departure date/time, Return date/time, Passenger count, Vehicle type (select from `GET /vehicle-t2/vehicle-types` — label by `name`, value by `id`), Vehicles needed (default 1)
+*   Fields: Area (select from `GET /vehicle-t2/areas`), Purpose, Destination, trip **date range** (one calendar selecting departure and return dates together), **Departure time**, **Return time** (combined client-side into `departureAt` / `returnAt` datetimes), Passenger count, Vehicle type (select from `GET /vehicle-t2/vehicle-types` — label by `name`, value by `id`), Vehicles needed (default 1)
 *   Primary action: **Submit Request** (`oc-cta`)
 *   Secondary: **Cancel** → back to `my-requests` without saving
 *   Client-side checks may mirror FR-005–FR-008; server remains source of truth

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 
 const props = defineProps({
   areas: { type: Array, default: () => [] },
@@ -12,24 +12,47 @@ const props = defineProps({
 
 const emit = defineEmits(["submit", "cancel"]);
 
-function toLocalInput(value) {
+function pad(part) {
+  return String(part).padStart(2, "0");
+}
+
+function toDateOnly(value) {
+  if (!value) {
+    return null;
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function toTimeOnly(value) {
   if (!value) {
     return "";
   }
-  const date = new Date(value);
+  const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  const pad = (part) => String(part).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function composeLocal(dateValue, timeValue) {
+  const datePart = toDateOnly(dateValue);
+  if (!datePart || !timeValue) {
+    return null;
+  }
+  return new Date(`${datePart}T${timeValue}`);
 }
 
 const form = ref({
   areaId: null,
   purpose: "",
   destination: "",
-  departureAt: "",
-  returnAt: "",
+  dateRange: [],
+  departureTime: "",
+  returnTime: "",
   passengerCount: "",
   vehicleTypeId: null,
   vehiclesNeeded: 1,
@@ -50,18 +73,35 @@ const requiredNumber = (label) => (value) => {
   return true;
 };
 
+const dateRangeRules = [
+  (value) => (Array.isArray(value) && value.length === 2) || "Trip dates are required.",
+];
+
+const composedDeparture = computed(() =>
+  composeLocal(form.value.dateRange?.[0], form.value.departureTime)
+);
+const composedReturn = computed(() =>
+  composeLocal(form.value.dateRange?.[1] ?? form.value.dateRange?.[0], form.value.returnTime)
+);
+
 watch(
   () => props.initial,
   (value) => {
     if (!value) {
       return;
     }
+    const departure = value.departureAt ? new Date(value.departureAt) : null;
+    const returning = value.returnAt ? new Date(value.returnAt) : null;
     form.value = {
       areaId: value.areaId ?? null,
       purpose: value.purpose ?? "",
       destination: value.destination ?? "",
-      departureAt: toLocalInput(value.departureAt),
-      returnAt: toLocalInput(value.returnAt),
+      dateRange:
+        departure && !Number.isNaN(departure.getTime()) && returning && !Number.isNaN(returning.getTime())
+          ? [departure, returning]
+          : [],
+      departureTime: toTimeOnly(value.departureAt),
+      returnTime: toTimeOnly(value.returnAt),
       passengerCount: value.passengerCount ?? "",
       vehicleTypeId: value.vehicleTypeId ?? null,
       vehiclesNeeded: value.vehiclesNeeded ?? 1,
@@ -82,13 +122,17 @@ function validationMessage() {
   const purpose = String(form.value.purpose ?? "");
   const destination = String(form.value.destination ?? "");
   const passenger = form.value.passengerCount;
+  const departure = composedDeparture.value;
+  const returning = composedReturn.value;
 
   if (
     !form.value.areaId ||
     !purpose.trim() ||
     !destination.trim() ||
-    !form.value.departureAt ||
-    !form.value.returnAt ||
+    !Array.isArray(form.value.dateRange) ||
+    form.value.dateRange.length < 1 ||
+    !form.value.departureTime ||
+    !form.value.returnTime ||
     passenger === "" ||
     passenger === null ||
     passenger === undefined ||
@@ -97,9 +141,7 @@ function validationMessage() {
     return "All required fields must be provided.";
   }
 
-  const departure = new Date(form.value.departureAt);
-  const returning = new Date(form.value.returnAt);
-  if (Number.isNaN(departure.getTime()) || Number.isNaN(returning.getTime())) {
+  if (!departure || !returning || Number.isNaN(departure.getTime()) || Number.isNaN(returning.getTime())) {
     return "All required fields must be provided.";
   }
   if (returning.getTime() <= departure.getTime()) {
@@ -128,8 +170,8 @@ async function onSubmit() {
     areaId: form.value.areaId,
     purpose: String(form.value.purpose).trim(),
     destination: String(form.value.destination).trim(),
-    departureAt: new Date(form.value.departureAt).toISOString(),
-    returnAt: new Date(form.value.returnAt).toISOString(),
+    departureAt: composedDeparture.value.toISOString(),
+    returnAt: composedReturn.value.toISOString(),
     passengerCount: Number(form.value.passengerCount),
     vehicleTypeId: form.value.vehicleTypeId,
     vehiclesNeeded: vehiclesNeededValue(),
@@ -186,23 +228,34 @@ async function onSubmit() {
           data-test="destination"
         />
       </v-col>
+      <v-col cols="12">
+        <v-date-input
+          v-model="form.dateRange"
+          label="Trip dates *"
+          multiple="range"
+          prepend-icon=""
+          prepend-inner-icon="mdi-calendar-range"
+          :rules="dateRangeRules"
+          data-test="trip-dates"
+        />
+      </v-col>
       <v-col cols="12" md="6">
         <v-text-field
-          v-model="form.departureAt"
-          label="Departure *"
-          type="datetime-local"
+          v-model="form.departureTime"
+          label="Departure time *"
+          type="time"
           density="comfortable"
-          :rules="[requiredText('Departure')]"
+          :rules="[requiredText('Departure time')]"
           data-test="departure"
         />
       </v-col>
       <v-col cols="12" md="6">
         <v-text-field
-          v-model="form.returnAt"
-          label="Return *"
-          type="datetime-local"
+          v-model="form.returnTime"
+          label="Return time *"
+          type="time"
           density="comfortable"
-          :rules="[requiredText('Return')]"
+          :rules="[requiredText('Return time')]"
           data-test="return"
         />
       </v-col>

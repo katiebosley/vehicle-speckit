@@ -65,9 +65,11 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       expect(input(wrapper, "last-name").element.value).toBe("Doe");
       expect(input(wrapper, "phone").element.value).toBe("405-555-0142");
       expect(input(wrapper, "email").element.value).toBe("jdoe@oc.edu");
-      expect(wrapper.findComponent({ name: "VSelect" }).props("modelValue")).toBe("requestor");
+      expect(input(wrapper, "role").element.value).toBe("Requestor");
       expect(input(wrapper, "email").attributes("readonly")).toBeDefined();
+      expect(input(wrapper, "role").attributes("readonly")).toBeDefined();
       expect(input(wrapper, "first-name").attributes("readonly")).toBeUndefined();
+      expect(wrapper.find("[data-test='testing-role']").exists()).toBe(true);
     });
 
     it("switches role for testing", async () => {
@@ -86,6 +88,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       expect(Utils.getStore("user").role).toBe("admin");
       expect(userChanged).toHaveBeenCalled();
       expect(wrapper.find(".v-alert").text()).toContain("Role switched to Admin");
+      expect(input(wrapper, "role").element.value).toBe("Admin");
     });
 
     it("User updates their name and phone", async () => {

@@ -10,7 +10,9 @@ OC faculty, staff, and teams already have OC Google accounts. The starter kit sh
 
 ## Decision
 
-Sign in only with Google Identity Services. The frontend sends the Google ID token to `POST /login`; the backend verifies it with `google-auth-library` against `GOOGLE_CLIENT_ID`, allows only OC email domains, and issues our own JWT stored in a `sessions` row (24 hours, Bearer header). `authenticate` and `requireRole(...roles)` in `backend/app/authorization/authorization.js` guard every non-login route.
+Sign in only with Google Identity Services in production. The frontend sends the Google ID token to `POST /login`; the backend verifies it with `google-auth-library` against `GOOGLE_CLIENT_ID`, allows only OC email domains, and issues our own JWT stored in a `sessions` row (24 hours, Bearer header). `authenticate` and `requireRole(...roles)` in `backend/app/authorization/authorization.js` guard every non-login route.
+
+**Temporary exception (FR-018):** when `NODE_ENV` is not `production`, `POST /login/demo` may issue a normal session for an existing active user of a chosen role so local UI work does not require Google OAuth. The Vite login page shows this control only in `import.meta.env.DEV`. Remove when no longer needed.
 
 ## Consequences
 

@@ -91,13 +91,23 @@
 **Independent test:** Open **Profile** from `MenuBar`, change phone, save; reload shows the new phone  
 **Acceptance scenarios:** see ### US-1.8 under Acceptance Criteria
 
+### US-1.9: Enter demo mode without Google (local UI only)
+
+**As** a developer working on the UI locally  
+**I want to** enter a demo session for a chosen role without Google sign-in  
+**So that** I can exercise role-gated screens without OAuth
+
+**Priority:** P3  
+**Independent test:** On the login page in Vite dev mode, click **Demo as admin**; land on `home` with a real session for a seeded admin  
+**Acceptance scenarios:** see ### US-1.9 under Acceptance Criteria
+
 ---
 
 ## Requirements
 
 ### Functional Requirements
 
-- **FR-001**: Users MUST sign in only with Google Identity Services. The frontend obtains a Google ID token (`credential`) and sends it to `POST /vehicle-t2/login`. There MUST be no username/password login and no register screen or endpoint.
+- **FR-001**: Users MUST sign in only with Google Identity Services in production. The frontend obtains a Google ID token (`credential`) and sends it to `POST /vehicle-t2/login`. There MUST be no username/password login and no register screen or endpoint. Non-production demo login is allowed only as specified in **FR-018**.
 - **FR-002**: The backend MUST verify the ID token with `google-auth-library` (`OAuth2Client.verifyIdToken`) using the `GOOGLE_CLIENT_ID` environment variable as the audience. A missing, malformed, expired, or wrong-audience token MUST return `401` with `{ "message": "Google sign-in failed." }`.
 - **FR-003**: Only OC Google accounts MAY sign in. A verified token whose email domain is not an allowed OC domain MUST return `403` with `{ "message": "Sign in with your OC Google account." }` and MUST NOT create a user.
 - **FR-004**: On a verified sign-in the backend MUST find the user by `google_id`. If none matches, it MUST find the user by `email` (case-insensitive) and store the Google `sub` in `google_id` (links seeded users). If neither matches, it MUST create a user with `role` `requestor`, `is_approved_driver` `false`, `is_active` `true`, and `first_name` / `last_name` from the token's `given_name` / `family_name`. An existing user's `role` MUST NOT change on sign-in.
@@ -105,7 +115,7 @@
 - **FR-006**: A user with `is_active` `false` MUST receive `403` with `{ "message": "Your account has been deactivated." }` on `POST /vehicle-t2/login`. `authenticate` MUST reject the session of an inactive user with `401`.
 - **FR-007**: `authenticate` MUST set `req.user = { id, role, email }` from the session's user. This feature MUST export `requireRole(...roles)` middleware from `backend/app/authorization/authorization.js`. It MUST run after `authenticate` and return `403` with `{ "message": "You do not have permission for this action." }` when `req.user.role` is not in `roles`.
 - **FR-008**: `role` MUST be one of `admin`, `area_admin`, `requestor`. Any other value on `PUT /vehicle-t2/users/:userId` MUST return `400` with `{ "message": "Role must be admin, area_admin, or requestor." }`.
-- **FR-009**: `MenuBar` MUST be mounted in `App.vue` and visible on every route, including `login`. It MUST show the signed-in user's name, **Profile** (all roles), **Users** (role `admin` only), and **Sign out** when a session exists. With no session it MUST show no nav items and no **Sign out**. Items MUST be filtered by `user.role` from the `localStorage` `user` payload.
+- **FR-009**: `MenuBar` MUST be mounted in `App.vue` and visible on every route, including `login`. It MUST show the product brand (logo + **OC Vehicle Scheduling**) as a control that navigates to `home` when clicked, and MUST keep the full brand title readable when the bar is displayed. When a session exists it MUST show role-filtered nav items including **Profile** (all roles) immediately after **Check availability**, the signed-in user's name as normal text that is clickable → `profile`, **Users** (role `admin` only) among role-filtered items, and **Sign out**. With no session it MUST show no nav items, no user name, no **Profile**, and no **Sign out**. Items MUST be filtered by `user.role` from the `localStorage` `user` payload.
 - **FR-010**: The Vue router MUST redirect to `login` for every route except `login` when there is no session, and MUST redirect a signed-in user away from `login` to `home`. A route marked with allowed roles (e.g. `users` → `admin`) MUST redirect a signed-in user whose role is not allowed to `home`.
 - **FR-011**: `GET /vehicle-t2/users` MUST require role `admin`. It MUST return all users ordered by `last_name`, then `first_name`. Optional query `search` MUST filter case-insensitively to users whose first name, last name, or email contains the trimmed search text.
 - **FR-012**: `PUT /vehicle-t2/users/:userId` MUST require role `admin` and MUST only change `role`, `isApprovedDriver`, `licenseExpiration`, and `isActive`. Any other fields in the body (name, email, phone, `googleId`) MUST be ignored. Unknown `userId` → `404` with `{ "message": "User with id=<id> not found." }`.
@@ -114,6 +124,7 @@
 - **FR-015**: `GET /vehicle-t2/profile` and `PUT /vehicle-t2/profile` MUST require a session and MUST only read or write the signed-in user (`req.user.id`). `PUT` MUST only change `firstName`, `lastName`, and `phone`; `role`, `email`, `isApprovedDriver`, `licenseExpiration`, and `isActive` in the body MUST be ignored. `firstName` and `lastName` MUST be required, trimmed, and at most 100 characters. `phone` is optional, trimmed, at most 20 characters; too-long message: **"Phone must be 20 characters or fewer."**
 - **FR-016**: This feature MUST provide `npm run promote-admin --prefix backend -- <email>` (script in `backend/app/scripts/`) that sets `role` to `admin` for an existing user with that email, and exits with a non-zero code and a clear message if no user has that email. This bootstraps the first admin before [Feature 2](feature-2-areas-area-admins-deploy.md) seed data exists.
 - **FR-017**: API responses MUST NOT include `google_id`. User JSON uses camelCase keys (`firstName`, `lastName`, `isApprovedDriver`, `licenseExpiration`, `isActive`) mapped to the snake_case columns in **Data Model Requirements**.
+- **FR-018**: When `NODE_ENV` is not `production`, the backend MUST expose `POST /vehicle-t2/login/demo` that issues a normal session (same response shape as Google login) for an existing active user with the requested `role` (`admin`, `area_admin`, or `requestor`) without verifying Google. Missing/invalid `role` → `400` with `{ "message": "Role must be admin, area_admin, or requestor." }`. No matching active user → `404` with `{ "message": "No demo user for that role. Run npm run seed." }`. In `production`, the route MUST respond `404` with `{ "message": "Not found." }` and MUST NOT create a session. The login page MUST show a **Demo mode** control only when `import.meta.env.DEV` is true; it MUST call `authServices.demoLogin(role)` and store the session like Google sign-in. This path is temporary local UI ergonomics and MUST be removed when no longer needed.
 
 ---
 
@@ -168,6 +179,7 @@ Each user owns their own profile. Only admins can see or change other users. Lat
 | Method | Endpoint                 | Auth       | Purpose                                                      |
 | ------ | ------------------------ | ---------- | ------------------------------------------------------------ |
 | `POST` | `/vehicle-t2/login`         | No         | Verify Google credential, find/create user, return session   |
+| `POST` | `/vehicle-t2/login/demo`    | No         | Non-production only: session for an active user of `role`    |
 | `POST` | `/vehicle-t2/logout`        | Yes        | Invalidate current session token                             |
 | `GET`  | `/vehicle-t2/users`         | Yes, admin | List all users; optional `?search=`                          |
 | `GET`  | `/vehicle-t2/users/:userId` | Yes, admin | Fetch one user                                               |
@@ -280,14 +292,15 @@ Each user owns their own profile. Only admins can see or change other users. Lat
 
 - Heading: **My Profile**
 - Editable: **First Name**, **Last Name** (required, **"Required"**), **Phone** (optional, max 20).
-- Read-only: **Email**, **Role**, **Approved driver**, **License expires**.
+- Read-only: **Email**, **Role**, **Approved driver**, **License expires** — visually muted/greyed so they read as non-editable while remaining `readonly` (not `disabled`).
 - Action: **Save** (`oc-cta`). On success, show a success `<v-alert>` and update the `localStorage` `user` name so `MenuBar` shows the new name.
 
 **App chrome**
 
 - Mount `MenuBar` in `App.vue` above `<v-main>`. Visible on every route.
-- No session: no nav items, no **Sign out**.
-- Session: user's name, **Profile** (all roles), **Users** (`admin`), **Sign out**.
+- Brand (logo + **OC Vehicle Scheduling**) always shown when the bar is visible; click navigates to `home`; title MUST remain fully readable (no ellipsis truncation of the product name).
+- No session: no nav items, no user name, no **Profile**, no **Sign out**.
+- Session: role-filtered nav items (e.g. **Users** for `admin`, **Profile** after **Check availability**); user name as normal clickable text → `profile`; **Sign out**.
 - **Sign out** calls `POST /vehicle-t2/logout`, calls `google.accounts.id.disableAutoSelect()`, clears `localStorage` `user`, and routes to `login`.
 - Later features add items by role (Feature 2 adds **Areas** for `admin` and **My Areas** for `area_admin`). They MUST NOT create a second `MenuBar`.
 
@@ -464,14 +477,29 @@ Team ERD (target model for all features): [`docs/erd/vehicle-scheduling-erd.png`
 
 - **Given** I am signed in as a user with role `requestor`
 - **When** I view the `MenuBar`
-- **Then** **Profile** and **Sign out** are shown
+- **Then** **Check availability**, **Profile**, and **Sign out** are shown
+- **And** the signed-in user name is shown as normal clickable text
 - **And** **Users** is not shown
 
 #### Scenario: Admin sees Users in the menu
 
 - **Given** I am signed in as a user with role `admin`
 - **When** I view the `MenuBar`
-- **Then** **Users**, **Profile**, and **Sign out** are shown
+- **Then** **Users**, **Check availability**, **Profile**, and **Sign out** are shown
+- **And** the signed-in user name is shown as normal clickable text
+
+#### Scenario: Brand returns to home
+
+- **Given** I am signed in as a user with role `requestor`
+- **And** I am on the profile page
+- **When** I click the **OC Vehicle Scheduling** brand in the `MenuBar`
+- **Then** I am navigated to the home page
+
+#### Scenario: User opens profile from their name
+
+- **Given** I am signed in as a user with role `requestor`
+- **When** I click my name in the `MenuBar`
+- **Then** the profile view is displayed
 
 #### Scenario: Requestor navigates to an admin-only route
 
@@ -667,6 +695,34 @@ Team ERD (target model for all features): [`docs/erd/vehicle-scheduling-erd.png`
 
 ---
 
+### US-1.9 — Enter demo mode without Google (local UI only)
+
+#### Scenario: Developer enters demo mode as admin
+
+- **Given** `NODE_ENV` is not `production`
+- **And** an active user with role `admin` exists
+- **And** I am on the login page in Vite development mode
+- **When** I choose **Demo as admin**
+- **Then** `POST /vehicle-t2/login/demo` returns `200` with `role` `admin` and a `token`
+- **And** a session row is created or reused
+- **And** I am redirected to the home page
+- **And** my session is stored in `localStorage` under the key `user`
+
+#### Scenario: Demo login rejects an invalid role
+
+- **Given** `NODE_ENV` is not `production`
+- **When** I send `POST /vehicle-t2/login/demo` with `{ "role": "superuser" }`
+- **Then** the API returns `400` with `{ "message": "Role must be admin, area_admin, or requestor." }`
+
+#### Scenario: Demo login is unavailable in production
+
+- **Given** `NODE_ENV` is `production`
+- **When** I send `POST /vehicle-t2/login/demo` with `{ "role": "admin" }`
+- **Then** the API returns `404` with `{ "message": "Not found." }`
+- **And** no session is created
+
+---
+
 ## Test Coverage Map
 
 Each scenario above must map to at least one automated test.
@@ -689,6 +745,8 @@ Each scenario above must map to at least one automated test.
 | US-1.4 | MenuBar is visible on the login page without nav items   | `frontend/tests/MenuBar.test.js`                                      | `MenuBar is visible on the login page without nav items`   |
 | US-1.4 | Requestor does not see admin-only menu items             | `frontend/tests/MenuBar.test.js`                                      | `Requestor does not see admin-only menu items`             |
 | US-1.4 | Admin sees Users in the menu                             | `frontend/tests/MenuBar.test.js`                                      | `Admin sees Users in the menu`                             |
+| US-1.4 | Brand returns to home                                    | `frontend/tests/MenuBar.test.js`                                      | `Brand returns to home`                                    |
+| US-1.4 | User opens profile from their name                       | `frontend/tests/MenuBar.test.js`                                      | `User opens profile from their name`                       |
 | US-1.4 | Requestor navigates to an admin-only route               | `frontend/tests/router.test.js`                                       | `Requestor navigates to an admin-only route`               |
 | US-1.4 | Requestor cannot call an admin-only API                  | `backend/tests/users.test.js`                                         | `Requestor cannot call an admin-only API`                  |
 | US-1.4 | Area admin cannot call an admin-only API                 | `backend/tests/users.test.js`                                         | `Area admin cannot call an admin-only API`                 |
@@ -713,6 +771,9 @@ Each scenario above must map to at least one automated test.
 | US-1.8 | User saves profile with a missing first name             | `frontend/tests/Profile.test.js`                                      | `User saves profile with a missing first name`             |
 | US-1.8 | User saves profile with a phone that is too long         | `frontend/tests/Profile.test.js`                                      | `User saves profile with a phone that is too long`         |
 | US-1.8 | User cannot change their own role through the profile    | `backend/tests/profile.test.js`                                       | `User cannot change their own role through the profile`    |
+| US-1.9 | Developer enters demo mode as admin                      | `backend/tests/auth.test.js`, `frontend/tests/Login.test.js`          | `Developer enters demo mode as admin`                      |
+| US-1.9 | Demo login rejects an invalid role                       | `backend/tests/auth.test.js`                                          | `Demo login rejects an invalid role`                       |
+| US-1.9 | Demo login is unavailable in production                  | `backend/tests/auth.test.js`                                          | `Demo login is unavailable in production`                  |
 
 ---
 

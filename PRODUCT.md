@@ -31,7 +31,7 @@ Used as an internal campus workflow: sign in, request a vehicle (area, purpose, 
 ## Brand Commitments
 
 - Product name in UI: **OC Vehicle Scheduling**.
-- Visual world: **Registrar Schedule Grid** (slate-blue shell `#2F5D8A`, Source Sans 3, stamped status markers) — see `DESIGN.md` and `.cursor/rules/ui-style-system.mdc`.
+- Visual world: **OC Campus Ops** — official OC palette (maroon shell `#811429`, cream ground `#F4ECD0`, Source Sans 3, stamped status markers, OC logo in app bar/login) — see `DESIGN.md` and `.cursor/rules/ui-style-system.mdc`.
 
 ## Evidence on Hand
 

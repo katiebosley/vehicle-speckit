@@ -12,17 +12,43 @@ import MenuBar from "./components/MenuBar.vue";
 </template>
 
 <style>
+html,
+body,
+.v-application.oc-app {
+  font-family: "Source Sans 3", "Segoe UI", sans-serif !important;
+}
+
 .oc-app {
   font-family: "Source Sans 3", "Segoe UI", sans-serif !important;
   font-size: 1rem;
   font-weight: 400;
   line-height: 1.5;
   letter-spacing: 0.01em;
+  caret-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-background)) !important;
 }
 
 .oc-main {
   background: rgb(var(--v-theme-background));
+}
+
+.oc-app ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.oc-app ::-webkit-scrollbar-track {
+  background: rgb(var(--v-theme-surface-variant));
+}
+
+.oc-app ::-webkit-scrollbar-thumb {
+  background: rgb(var(--v-theme-outline));
+  border-radius: 6px;
+  border: 2px solid rgb(var(--v-theme-surface-variant));
+}
+
+.oc-app a {
+  text-underline-offset: 0.15em;
 }
 
 .v-application :is(h1, h2, h3, h4, h5, h6) {
@@ -96,9 +122,9 @@ import MenuBar from "./components/MenuBar.vue";
 }
 
 .oc-status--pending {
-  color: #2f5d8a;
-  background: #d6e4f2;
-  border-color: color-mix(in srgb, #2f5d8a 25%, transparent);
+  color: #811429;
+  background: #f0d5da;
+  border-color: color-mix(in srgb, #811429 25%, transparent);
 }
 
 .oc-status--approved,
@@ -118,6 +144,51 @@ import MenuBar from "./components/MenuBar.vue";
   border-color: color-mix(in srgb, #c45c26 30%, transparent);
 }
 
+.oc-schedule-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.oc-schedule-purpose {
+  margin-top: 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.oc-schedule-meta {
+  margin-top: 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: rgb(var(--v-theme-secondary));
+}
+
+.oc-schedule-strip {
+  display: block;
+  padding: 0.875rem 1rem;
+  margin-bottom: 0.5rem;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgb(var(--v-theme-surface-variant));
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 120ms ease-out;
+}
+
+.oc-schedule-strip:hover {
+  border-color: color-mix(in srgb, rgb(var(--v-theme-primary)) 40%, rgb(var(--v-theme-surface-variant)));
+}
+
+.oc-schedule-strip:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
 .oc-schedule-table {
   font-variant-numeric: tabular-nums;
   border: 1px solid rgb(var(--v-theme-surface-variant));
@@ -126,22 +197,49 @@ import MenuBar from "./components/MenuBar.vue";
   background: rgb(var(--v-theme-surface));
 }
 
+.oc-schedule-table tbody tr.oc-schedule-row {
+  cursor: pointer;
+}
+
+.oc-schedule-table tbody tr.oc-schedule-row:hover {
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 6%, white);
+}
+
+.oc-schedule-table tbody tr.oc-schedule-row:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: -2px;
+}
+
 .oc-schedule-table thead th {
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgb(var(--v-theme-secondary));
+  padding-block: 0.75rem !important;
+  padding-inline: 1rem !important;
+  vertical-align: middle;
   border-bottom: 1px solid rgb(var(--v-theme-surface-variant)) !important;
   background: color-mix(in srgb, rgb(var(--v-theme-background)) 80%, white);
 }
 
 .oc-schedule-table tbody td {
+  padding-block: 0.875rem !important;
+  padding-inline: 1rem !important;
+  vertical-align: middle;
   border-bottom: 1px solid rgb(var(--v-theme-surface-variant)) !important;
 }
 
 .oc-schedule-table tbody tr:last-child td {
   border-bottom: none !important;
+}
+
+.oc-empty-panel {
+  padding: 1.25rem 1rem;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgb(var(--v-theme-surface-variant));
+  border-radius: 8px;
+  color: rgb(var(--v-theme-secondary));
 }
 
 .oc-page-header {
@@ -150,7 +248,7 @@ import MenuBar from "./components/MenuBar.vue";
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
 .oc-page-header h1 {
@@ -158,8 +256,17 @@ import MenuBar from "./components/MenuBar.vue";
 }
 
 ::selection {
-  background: color-mix(in srgb, #2f5d8a 28%, white);
-  color: #1a2332;
+  background: color-mix(in srgb, #811429 28%, white);
+  color: #48111c;
+}
+
+.oc-field-readonly .v-field {
+  background: rgb(var(--v-theme-surface-variant));
+  opacity: 0.92;
+}
+
+.oc-field-readonly .v-field__input {
+  color: rgb(var(--v-theme-secondary)) !important;
 }
 
 .v-application :focus-visible {

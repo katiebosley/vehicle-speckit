@@ -49,7 +49,12 @@ async function mountMenuBar(path = "/") {
 const navButtons = (wrapper) =>
   wrapper
     .findAll(".v-app-bar .v-btn")
-    .filter((button) => button.attributes("data-test") !== "nav-menu" && button.text().trim());
+    .filter(
+      (button) =>
+        button.attributes("data-test") !== "nav-menu" &&
+        button.attributes("data-test") !== "brand-home" &&
+        button.text().trim()
+    );
 
 const labels = (wrapper) => navButtons(wrapper).map((button) => button.text().trim());
 
@@ -136,6 +141,8 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       const { wrapper } = await mountMenuBar("/login");
 
       expect(wrapper.find(".v-app-bar").exists()).toBe(true);
+      expect(wrapper.find("[data-test='brand-home']").exists()).toBe(true);
+      expect(wrapper.text()).toContain("OC Vehicle Scheduling");
       expect(labels(wrapper)).toEqual([]);
       expect(wrapper.text()).not.toMatch(/Profile|Users|Sign out/);
     });
@@ -144,8 +151,14 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       signInAs("requestor");
       const { wrapper } = await mountMenuBar("/");
 
-      expect(labels(wrapper)).toEqual(["My Requests", "Profile", "Check availability", "Sign out"]);
+      expect(labels(wrapper)).toEqual([
+        "My Requests",
+        "Check availability",
+        "Profile",
+        "Sign out",
+      ]);
       expect(wrapper.find("[data-test='user-name']").text()).toBe("Jane Doe");
+      expect(wrapper.find("[data-test='profile-link']").exists()).toBe(true);
     });
 
     it("area admin does not see Users either", async () => {
@@ -161,14 +174,35 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
 
       expect(labels(wrapper)).toEqual([
         "Users",
-        "Profile",
         "Vehicle Types",
         "Fleet",
         "Review",
         "Calendar",
         "Check availability",
+        "Profile",
         "Sign out",
       ]);
+      expect(wrapper.find("[data-test='user-name']").text()).toBe("Jane Doe");
+    });
+
+    it("Brand returns to home", async () => {
+      signInAs("requestor");
+      const { wrapper, router } = await mountMenuBar("/profile");
+
+      await wrapper.find("[data-test='brand-home']").trigger("click");
+      await flushPromises();
+
+      expect(router.currentRoute.value.name).toBe("home");
+    });
+
+    it("User opens profile from their name", async () => {
+      signInAs("requestor");
+      const { wrapper, router } = await mountMenuBar("/");
+
+      await wrapper.find("[data-test='user-name']").trigger("click");
+      await flushPromises();
+
+      expect(router.currentRoute.value.name).toBe("profile");
     });
   });
 

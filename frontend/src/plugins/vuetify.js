@@ -7,30 +7,30 @@ import "vuetify/styles";
 import "@mdi/font/css/materialdesignicons.css";
 
 /**
- * Registrar Schedule Grid — OC Vehicle Scheduling
- * Cool daylight neutrals, slate-blue shell, stamped status.
+ * OC Vehicle Scheduling — official OC brand palette
+ * Maroon shell, cream ground, silver surfaces, storm muted.
  * Hex values live here only — components use theme color names.
  */
 const ocSchedule = {
   dark: false,
   colors: {
-    primary: "#2F5D8A",
-    "primary-container": "#D6E4F2",
+    primary: "#811429",
+    "primary-container": "#f0d5da",
     "on-primary": "#FFFFFF",
-    secondary: "#5A6573",
-    "secondary-container": "#E4E8ED",
+    secondary: "#708e9a",
+    "secondary-container": "#d5dfe7",
     "on-secondary": "#FFFFFF",
     surface: "#FFFFFF",
-    "surface-variant": "#E8ECF0",
-    "on-surface": "#1A2332",
-    background: "#F4F6F8",
-    "on-background": "#1A2332",
-    outline: "#9AA3AE",
+    "surface-variant": "#e8eef2",
+    "on-surface": "#48111c",
+    background: "#f4ecd0",
+    "on-background": "#48111c",
+    outline: "#9aa8b0",
     error: "#B3261E",
     "on-error": "#FFFFFF",
     success: "#2E6B4F",
     warning: "#C45C26",
-    info: "#2F5D8A",
+    info: "#708e9a",
   },
 };
 
@@ -40,9 +40,15 @@ const vuetify = createVuetify({
     themes: { ocSchedule },
   },
   defaults: {
+    VApp: {
+      style: 'font-family: "Source Sans 3", "Segoe UI", sans-serif',
+    },
     VBtn: {
       rounded: "md",
       elevation: 0,
+    },
+    VTable: {
+      density: "comfortable",
     },
     VCard: {
       rounded: "md",
@@ -69,6 +75,12 @@ const vuetify = createVuetify({
       color: "primary",
     },
     VCombobox: {
+      density: "comfortable",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
+    },
+    VDateInput: {
       density: "comfortable",
       variant: "outlined",
       rounded: "md",

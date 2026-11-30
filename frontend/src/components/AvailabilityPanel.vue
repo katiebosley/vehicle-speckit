@@ -1,21 +1,46 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import scheduleServices from "../services/scheduleServices.js";
 import vehicleTypeServices from "../services/vehicleTypeServices.js";
 
 const types = ref([]);
 const vehicleTypeId = ref(null);
-const departureAt = ref("");
-const returnAt = ref("");
+const dateRange = ref([]);
+const departureTime = ref("");
+const returnTime = ref("");
 const vehicles = ref(null);
 const loading = ref(false);
 const checking = ref(false);
 const error = ref("");
 
-function toIso(value) {
-  const date = new Date(value);
+function pad(part) {
+  return String(part).padStart(2, "0");
+}
+
+function toDateOnly(value) {
+  if (!value) {
+    return null;
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function composeLocal(dateValue, timeValue) {
+  const datePart = toDateOnly(dateValue);
+  if (!datePart || !timeValue) {
+    return null;
+  }
+  const date = new Date(`${datePart}T${timeValue}`);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
+
+const departureIso = computed(() => composeLocal(dateRange.value?.[0], departureTime.value));
+const returnIso = computed(() =>
+  composeLocal(dateRange.value?.[1] ?? dateRange.value?.[0], returnTime.value)
+);
 
 async function loadTypes() {
   loading.value = true;
@@ -33,8 +58,8 @@ async function loadTypes() {
 async function check() {
   error.value = "";
   vehicles.value = null;
-  const departure = toIso(departureAt.value);
-  const ret = toIso(returnAt.value);
+  const departure = departureIso.value;
+  const ret = returnIso.value;
   if (!vehicleTypeId.value || !departure || !ret) {
     error.value = "Vehicle type, departure, and return are required.";
     return;
@@ -69,8 +94,29 @@ onMounted(loadTypes);
       label="Vehicle type"
       density="comfortable"
     />
-    <v-text-field v-model="departureAt" label="Departure" type="datetime-local" density="comfortable" />
-    <v-text-field v-model="returnAt" label="Return" type="datetime-local" density="comfortable" />
+    <v-date-input
+      v-model="dateRange"
+      label="Trip dates"
+      multiple="range"
+      prepend-icon=""
+      prepend-inner-icon="mdi-calendar-range"
+      class="mb-2"
+      data-test="availability-dates"
+    />
+    <v-text-field
+      v-model="departureTime"
+      label="Departure time"
+      type="time"
+      density="comfortable"
+      data-test="availability-departure"
+    />
+    <v-text-field
+      v-model="returnTime"
+      label="Return time"
+      type="time"
+      density="comfortable"
+      data-test="availability-return"
+    />
     <v-btn color="primary" class="oc-cta" :loading="checking" @click="check">Check availability</v-btn>
     <p v-if="vehicles && vehicles.length === 0" class="mt-4">No vehicles of this type are free for those dates.</p>
     <v-list v-else-if="vehicles?.length">

@@ -4,7 +4,7 @@
 
 ## World
 
-**Registrar Schedule Grid.** Operate UI for faculty fleet reservations. Daylight cool ground, slate-blue shell, requests as timed schedule blocks with stamped status markers. Seed `4cc37aec`; approved decision comp `.impeccable/mocks/decision/assigned.png`.
+**OC Campus Ops.** Operate UI for faculty fleet reservations. Official Oklahoma Christian brand colors: maroon shell, cream page ground, silver/white work surfaces, stamped status markers. Product name: **OC Vehicle Scheduling**.
 
 ## Platform
 
@@ -14,14 +14,16 @@ web
 
 | Role | Token / hex | Use |
 |------|-------------|-----|
-| Page ground | `background` `#F4F6F8` | App canvas |
+| Page ground | `background` `#F4ECD0` | OC Cream canvas |
 | Surface | `surface` `#FFFFFF` | Panels, tables |
-| Ink | `on-surface` `#1A2332` | Body and headings |
-| Shell / primary | `primary` `#2F5D8A` | App bar, CTAs, links |
-| Soft primary | `primary-container` `#D6E4F2` | Pending stamps |
-| Muted | `secondary` `#5A6573` | Labels |
-| Hairline | `surface-variant` `#E8ECF0` | Table rules |
+| Ink | `on-surface` `#48111C` | OC Dark Maroon body/headings |
+| Shell / primary | `primary` `#811429` | OC Maroon app bar, CTAs, links |
+| Soft primary | `primary-container` `#F0D5DA` | Pending stamps, soft fills |
+| Muted | `secondary` `#708E9A` | OC Storm labels |
+| Soft ground / chrome | `secondary-container` `#D5DFE7` | OC Silver |
+| Hairline | `surface-variant` `#E8EEF2` | Table rules, readonly fields |
 | Stamp warning | `warning` `#C45C26` | Cancelled / denied / inactive |
+| Accents (sparingly) | Marigold `#F9C634`, Ethos `#5EC4B6` | Only when maroon is also present |
 
 ## Typography
 
@@ -32,7 +34,7 @@ web
 
 ## Layout
 
-- Top app bar shell (primary); mobile hamburger + drawer
+- Top app bar shell (primary maroon) with OC logo + product title → home
 - Page header pattern: title + primary CTA (`.oc-page-header`)
 - Desktop lists: `.oc-schedule-table` with uppercase column headers and hairlines
 - Mobile: schedule strips / cards under `md`
@@ -42,9 +44,15 @@ web
 
 - Primary: `v-btn.oc-cta` flat primary
 - Secondary: text / outlined
-- Fields: outlined, comfortable
+- Fields: outlined, comfortable; readonly fields use `.oc-field-readonly`
 - Status: `.oc-status--pending|approved|denied`
 - Dialogs for create/confirm (product convention)
+- Trip schedule: one date-range calendar + separate departure/return times
+
+## Brand assets
+
+- `frontend/public/brand/oc-logo-white.png` — app bar (on maroon)
+- `frontend/public/brand/oc-logo-maroon.png` — login / light surfaces
 
 ## Motion
 
@@ -54,6 +62,7 @@ Minimal. Prefer opacity/state changes; no bounce. Signature is stamped status pe
 
 - Do keep status visible when it changes (stamp, don’t vanish)
 - Do use tabular times and schedule-column rhythm
-- Don’t revive Inter + maroon Academic Edition as the identity
-- Don’t use purple neon / cream-terracotta AI defaults
+- Do keep **OC Vehicle Scheduling** fully readable in the app bar
+- Do lead with official OC maroon / cream / silver
+- Don’t use purple neon or generic AI gradient themes
 - Don’t costume the UI as tickets, murals, or darkroom sheets

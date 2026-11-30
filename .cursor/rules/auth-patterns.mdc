@@ -26,8 +26,9 @@ Return flat JSON (not wrapped):
 
 ## Frontend Auth State
 *   `Login.vue` renders the Google Identity Services button (`VITE_GOOGLE_CLIENT_ID`) and sends its `credential` to `authServices.loginUser`.
+*   Non-production only (FR-018): Vite DEV shows **Demo mode** role buttons that call `authServices.demoLogin(role)` → `POST login/demo`.
 *   Store full login response in `localStorage` key `user` via `Utils.setStore("user", res.data)`, then dispatch `user-changed`.
-*   `authServices.js`: `loginUser`, `logoutUser` methods calling `apiClient.post` (see `frontend-services.mdc`).
+*   `authServices.js`: `loginUser`, `demoLogin`, `logoutUser` methods calling `apiClient.post` (see `frontend-services.mdc`).
 *   Logout clears server session, calls `google.accounts.id.disableAutoSelect()`, then `Utils.removeItem("user")`, then routes to login.
 *   `router.js` `authGuard`: no session → login; signed in on login → home; `meta.roles` not matched → home.
 *   Axios token attachment and 401 redirect: `frontend-services.mdc`.
