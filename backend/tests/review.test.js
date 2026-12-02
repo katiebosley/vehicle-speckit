@@ -495,8 +495,8 @@ describe("Feature 5 — Vehicle Management", () => {
       });
       const trip = await makeRequest(area, type, {
         status: "approved",
-        departureAt: new Date(start.getTime() + 2 * 60 * 60 * 1000),
-        returnAt: new Date(end.getTime() + 2 * 60 * 60 * 1000),
+        departureAt: new Date(start.getTime() + 4 * 60 * 60 * 1000),
+        returnAt: new Date(end.getTime() + 60 * 60 * 1000),
       });
       const keeper = await makeVehicle(area, type);
       await db.vehicleAssignment.create({
