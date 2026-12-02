@@ -277,6 +277,61 @@ body,
   background: #811429;
 }
 
+.oc-sortable-th {
+  padding: 0 !important;
+}
+
+.oc-sortable-th__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  margin: 0;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.oc-sortable-th__btn:hover,
+.oc-sortable-th--active .oc-sortable-th__btn {
+  background: color-mix(in srgb, #ffffff 12%, #811429);
+}
+
+.oc-sortable-th__btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+
+.oc-sortable-th__icon {
+  opacity: 0.75;
+}
+
+.oc-sortable-th--active .oc-sortable-th__icon {
+  opacity: 1;
+}
+
+.oc-table-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1rem;
+  padding: 0.25rem 0.15rem;
+}
+
+.oc-table-pager__label {
+  color: rgb(var(--v-theme-secondary));
+  font-variant-numeric: tabular-nums;
+}
+
 .oc-schedule-table tbody td {
   padding-block: 0.875rem !important;
   padding-inline: 1rem !important;

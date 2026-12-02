@@ -67,23 +67,21 @@ exports.updateTestingRole = async (req, res) => {
   }
 
   const { role } = req.body ?? {};
-
-  if (!ROLES.includes(role)) {
-    return res.status(400).send({ message: "Role must be admin, area_admin, or requestor." });
+  if (role !== "admin" && role !== "requestor") {
+    return res.status(400).send({ message: "Role must be admin or requestor." });
   }
 
   try {
     const user = await User.findByPk(req.user.id);
-    const previousRole = user.role;
-    await user.update({ role });
-
-    if (previousRole === "area_admin" && role !== "area_admin") {
-      await AreaAdmin.destroy({ where: { userId: user.id } });
-    }
-
+    await db.sequelize.transaction(async (transaction) => {
+      if (user.role === "area_admin" && role !== "area_admin") {
+        await db.areaAdmin.destroy({ where: { userId: user.id }, transaction });
+      }
+      await user.update({ role }, { transaction });
+    });
     return res.send(user);
   } catch (err) {
-    logger.error(`profile.updateTestingRole failed: ${err.message}`);
+    logger.error(`profile.updateTestRole failed: ${err.message}`);
     return res.status(500).send({ message: "Could not update role." });
   }
 };

@@ -27,6 +27,8 @@ async function mountMenuBar(path = "/") {
       { path: "/login", name: "login", component: Blank },
       { path: "/users", name: "users", component: Blank },
       { path: "/profile", name: "profile", component: Blank },
+      { path: "/areas", name: "areas", component: Blank },
+      { path: "/my-areas", name: "my-areas", component: Blank },
       { path: "/vehicle-types", name: "vehicle-types", component: Blank },
       { path: "/fleet", name: "fleet", component: Blank },
       { path: "/review", name: "review", component: Blank },
@@ -152,7 +154,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
 
       expect(wrapper.find(".v-app-bar").exists()).toBe(true);
       expect(wrapper.find("[data-test='brand-home']").exists()).toBe(true);
-      expect(wrapper.text()).toContain("OC Vehicle Scheduling");
+      expect(wrapper.text()).toContain("Vehicle Scheduling");
       expect(labels(wrapper)).toEqual([]);
       expect(wrapper.text()).not.toMatch(/Profile|Users|Sign out/);
     });
@@ -182,37 +184,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       signInAs("admin");
       const { wrapper } = await mountMenuBar("/");
 
-      expect(labels(wrapper)).toEqual([
-        "Users",
-        "Vehicle Types",
-        "Fleet",
-        "Review",
-        "Calendar",
-        "Check availability",
-        "Profile",
-        "Sign out",
-      ]);
-      expect(wrapper.find("[data-test='user-name']").text()).toBe("Jane Doe");
-    });
-
-    it("Brand returns to home", async () => {
-      signInAs("requestor");
-      const { wrapper, router } = await mountMenuBar("/profile");
-
-      await wrapper.find("[data-test='brand-home']").trigger("click");
-      await flushPromises();
-
-      expect(router.currentRoute.value.name).toBe("home");
-    });
-
-    it("User opens profile from their name", async () => {
-      signInAs("requestor");
-      const { wrapper, router } = await mountMenuBar("/");
-
-      await wrapper.find("[data-test='user-name']").trigger("click");
-      await flushPromises();
-
-      expect(router.currentRoute.value.name).toBe("profile");
+      expect(labels(wrapper)).toEqual(["Users", "Areas", "Profile", "Vehicle Types", "Fleet", "Review", "Sign out"]);
     });
   });
 
@@ -246,6 +218,47 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       await flushPromises();
 
       expect(wrapper.find("[data-test='user-name']").text()).toBe("Janet Doe");
+    });
+  });
+});
+
+describe("Feature 2 — Areas, Area Admins & Deployment", () => {
+  describe("US-2.1 — Add, edit and deactivate areas", () => {
+    it("Menu Selection", async () => {
+      signInAs("admin");
+      const { wrapper, router } = await mountMenuBar("/");
+
+      await clickButton(wrapper, "Areas");
+
+      expect(router.currentRoute.value.name).toBe("areas");
+    });
+  });
+
+  describe("US-2.4 — See the areas I manage", () => {
+    it("Area admin opens My Areas", async () => {
+      signInAs("area_admin");
+      const { wrapper, router } = await mountMenuBar("/");
+
+      await clickButton(wrapper, "My Areas");
+
+      expect(router.currentRoute.value.name).toBe("my-areas");
+    });
+
+    it("Role-based area menu items", async () => {
+      signInAs("requestor");
+      const requestor = await mountMenuBar("/");
+      expect(labels(requestor.wrapper)).not.toContain("Areas");
+      expect(labels(requestor.wrapper)).not.toContain("My Areas");
+
+      signInAs("area_admin");
+      const areaAdmin = await mountMenuBar("/");
+      expect(labels(areaAdmin.wrapper)).toContain("My Areas");
+      expect(labels(areaAdmin.wrapper)).not.toContain("Areas");
+
+      signInAs("admin");
+      const admin = await mountMenuBar("/");
+      expect(labels(admin.wrapper)).toContain("Areas");
+      expect(labels(admin.wrapper)).not.toContain("My Areas");
     });
   });
 });

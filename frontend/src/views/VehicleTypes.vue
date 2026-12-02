@@ -1,5 +1,9 @@
 <script setup>
 import { onMounted, ref } from "vue";
+import SortableTh from "../components/SortableTh.vue";
+import TablePager from "../components/TablePager.vue";
+import { useTablePage } from "../composables/useTablePage.js";
+import { useTableSort } from "../composables/useTableSort.js";
 import vehicleTypeServices from "../services/vehicleTypeServices.js";
 
 const types = ref([]);
@@ -10,6 +14,24 @@ const editing = ref(null);
 const saving = ref(false);
 const formError = ref("");
 const formRef = ref(null);
+
+const { sortedRows: sortedTypes, toggleSort, isActive, sortIcon, ariaSort } = useTableSort(types, {
+  getters: {
+    name: (type) => type.name || "",
+    description: (type) => type.description || "",
+    capacity: (type) => type.defaultPassengerCapacity ?? -1,
+    status: (type) => (type.isActive ? "Active" : "Inactive"),
+  },
+});
+
+const {
+  page,
+  pageSize,
+  pageCount,
+  total,
+  pageRows: pagedTypes,
+  rangeLabel,
+} = useTablePage(sortedTypes);
 
 const form = ref({
   name: "",
@@ -126,7 +148,7 @@ onMounted(load);
     <template v-else-if="!loading && types.length > 0">
       <div class="d-md-none">
         <v-card
-          v-for="type in types"
+          v-for="type in pagedTypes"
           :key="type.id"
           rounded="lg"
           class="pa-4 mb-3"
@@ -158,15 +180,43 @@ onMounted(load);
         <v-table>
           <thead>
             <tr>
-              <th>name</th>
-              <th>description</th>
-              <th>default capacity</th>
-              <th>status</th>
+              <SortableTh
+                label="Name"
+                column="name"
+                :active="isActive('name')"
+                :icon="sortIcon('name')"
+                :aria-sort="ariaSort('name')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Description"
+                column="description"
+                :active="isActive('description')"
+                :icon="sortIcon('description')"
+                :aria-sort="ariaSort('description')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Default capacity"
+                column="capacity"
+                :active="isActive('capacity')"
+                :icon="sortIcon('capacity')"
+                :aria-sort="ariaSort('capacity')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Status"
+                column="status"
+                :active="isActive('status')"
+                :icon="sortIcon('status')"
+                :aria-sort="ariaSort('status')"
+                @sort="toggleSort"
+              />
               <th></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="type in types" :key="type.id">
+            <tr v-for="type in pagedTypes" :key="type.id">
               <td>{{ type.name }}</td>
               <td>{{ type.description }}</td>
               <td>{{ type.defaultPassengerCapacity ?? "—" }}</td>
@@ -190,6 +240,14 @@ onMounted(load);
           </tbody>
         </v-table>
       </div>
+
+      <TablePager
+        v-model:page="page"
+        :page-count="pageCount"
+        :total="total"
+        :page-size="pageSize"
+        :range-label="rangeLabel"
+      />
     </template>
 
     <v-dialog v-model="dialog" max-width="520">

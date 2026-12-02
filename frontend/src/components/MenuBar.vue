@@ -7,6 +7,9 @@ import authServices from "../services/authServices.js";
 const NAV_ITEMS = [
   { title: "My Requests", name: "my-requests", roles: ["requestor"] },
   { title: "Users", name: "users", roles: ["admin"] },
+  { title: "Areas", name: "areas", roles: ["admin"] },
+  { title: "My Areas", name: "my-areas", roles: ["area_admin"] },
+  { title: "Profile", name: "profile" },
   { title: "Vehicle Types", name: "vehicle-types", roles: ["admin"] },
   { title: "Fleet", name: "fleet", roles: ["admin", "area_admin"] },
   { title: "Review", name: "review", roles: ["area_admin", "admin"] },
@@ -23,7 +26,9 @@ const router = useRouter();
 const user = ref(Utils.getStore("user"));
 const drawer = ref(false);
 const useInlineNav = ref(
-  typeof window !== "undefined" ? window.matchMedia(`(min-width: ${INLINE_NAV_MIN_WIDTH}px)`).matches : true
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia(`(min-width: ${INLINE_NAV_MIN_WIDTH}px)`).matches
+    : true
 );
 
 let mediaQuery;
@@ -50,6 +55,9 @@ watch(() => route.fullPath, () => {
 
 onMounted(() => {
   window.addEventListener("user-changed", refreshUser);
+  if (typeof window.matchMedia !== "function") {
+    return;
+  }
   mediaQuery = window.matchMedia(`(min-width: ${INLINE_NAV_MIN_WIDTH}px)`);
   useInlineNav.value = mediaQuery.matches;
   mediaQuery.addEventListener("change", onViewportChange);

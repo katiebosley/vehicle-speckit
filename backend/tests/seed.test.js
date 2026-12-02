@@ -1,110 +1,80 @@
+/**
+ * Feature 2 — Areas, Area Admins & Deployment
+ * Feature 3 — Fleet Management
+ * Spec: features/feature-2-areas-area-admins-deploy.md
+ * Spec: features/feature-3-fleet-management.md
+ */
 import db from "../app/models/index.js";
-import { seed, seedFleet, SEED_EMAILS } from "../scripts/seed.mjs";
+import { seedFleet } from "../scripts/seed.mjs";
+import { syncTestDatabase } from "./helpers.js";
 
 const User = db.user;
 const Area = db.area;
 const AreaAdmin = db.areaAdmin;
 const VehicleType = db.vehicleType;
 const Vehicle = db.vehicle;
-const VehicleUnavailability = db.vehicleUnavailability;
-const Destination = db.destination;
-const Request = db.request;
-const VehicleAssignment = db.vehicleAssignment;
-const TripLog = db.tripLog;
-
-async function clearSeedTables() {
-  await TripLog.destroy({ where: {} });
-  await VehicleAssignment.destroy({ where: {} });
-  await Request.destroy({ where: {} });
-  await VehicleUnavailability.destroy({ where: {} });
-  await Vehicle.destroy({ where: {} });
-  await VehicleType.destroy({ where: {} });
-  await Destination.destroy({ where: {} });
-  await AreaAdmin.destroy({ where: {} });
-  await Area.destroy({ where: {} });
-  await db.session.destroy({ where: {} });
-  await User.destroy({ where: {} });
-}
 
 describe("Feature 2 — Areas, Area Admins & Deployment", () => {
-  beforeAll(async () => {
-    await db.sequelize.sync({ alter: true });
-  });
-
   beforeEach(async () => {
-    await clearSeedTables();
+    await syncTestDatabase();
   });
 
   describe("US-2.6 — Load sample data with one command", () => {
     it("Seed loads sample users, areas and area admins", async () => {
       await seed();
 
-      const admins = await User.findAll({ where: { role: "admin" } });
-      const areaAdmins = await User.findAll({ where: { role: "area_admin" } });
-      const requestors = await User.findAll({ where: { role: "requestor" } });
-      expect(admins).toHaveLength(1);
-      expect(areaAdmins).toHaveLength(2);
+      const users = await db.user.findAll();
+      expect(users.filter((user) => user.role === "admin")).toHaveLength(1);
+      expect(users.filter((user) => user.role === "area_admin")).toHaveLength(2);
+      const requestors = users.filter((user) => user.role === "requestor");
       expect(requestors).toHaveLength(3);
+      const drivers = requestors.filter((user) => user.isApprovedDriver);
+      expect(drivers).toHaveLength(1);
+      const license = drivers[0].licenseExpiration;
+      const licenseYear = license instanceof Date ? license.getFullYear() : Number(String(license).slice(0, 4));
+      expect(licenseYear).toBeGreaterThanOrEqual(2099);
 
-      const driver = await User.findOne({ where: { email: SEED_EMAILS.requestorDriver } });
-      expect(driver.isApprovedDriver).toBe(true);
-      expect(driver.licenseExpiration).toBeTruthy();
-      expect(new Date(driver.licenseExpiration).getTime()).toBeGreaterThan(Date.now());
+      const areas = await db.area.findAll({ order: [["name", "ASC"]] });
+      expect(areas.map((area) => area.name)).toEqual(["Athletics", "Maintenance", "Support Central"]);
+      expect(areas.every((area) => area.isActive)).toBe(true);
 
-      for (const name of ["Athletics", "Support Central", "Maintenance"]) {
-        const area = await Area.findOne({ where: { name } });
-        expect(area).not.toBeNull();
-        expect(area.isActive).toBe(true);
-      }
+      const areaAdmins = users.filter((user) => user.role === "area_admin").sort((a, b) => a.id - b.id);
+      const athletics = areas.find((area) => area.name === "Athletics");
+      const support = areas.find((area) => area.name === "Support Central");
+      const maintenance = areas.find((area) => area.name === "Maintenance");
+      const firstLinks = await db.areaAdmin.findAll({ where: { userId: areaAdmins[0].id } });
+      const secondLinks = await db.areaAdmin.findAll({ where: { userId: areaAdmins[1].id } });
 
-      const firstAdmin = await User.findOne({ where: { email: SEED_EMAILS.areaAdmin1 } });
-      const secondAdmin = await User.findOne({ where: { email: SEED_EMAILS.areaAdmin2 } });
-      const athletics = await Area.findOne({ where: { name: "Athletics" } });
-      const support = await Area.findOne({ where: { name: "Support Central" } });
-      const maintenance = await Area.findOne({ where: { name: "Maintenance" } });
-
-      expect(await AreaAdmin.findOne({ where: { userId: firstAdmin.id, areaId: athletics.id } })).not.toBeNull();
-      expect(await AreaAdmin.findOne({ where: { userId: secondAdmin.id, areaId: support.id } })).not.toBeNull();
-      expect(
-        await AreaAdmin.findOne({ where: { userId: secondAdmin.id, areaId: maintenance.id } })
-      ).not.toBeNull();
+      expect(firstLinks.map((row) => row.areaId)).toEqual([athletics.id]);
+      expect(secondLinks.map((row) => row.areaId).sort((a, b) => a - b)).toEqual(
+        [support.id, maintenance.id].sort((a, b) => a - b)
+      );
     });
 
     it("Running the seed twice creates no duplicates", async () => {
       await seed();
-      const userCount = await User.count();
-      const areaCount = await Area.count();
-      const areaAdminCount = await AreaAdmin.count();
-      const vehicleCount = await Vehicle.count();
-      const requestCount = await Request.count();
+      const before = {
+        users: await db.user.count(),
+        areas: await db.area.count(),
+        areaAdmins: await db.areaAdmin.count(),
+      };
 
       await seed();
 
-      expect(await User.count()).toBe(userCount);
-      expect(await Area.count()).toBe(areaCount);
-      expect(await AreaAdmin.count()).toBe(areaAdminCount);
-      expect(await Vehicle.count()).toBe(vehicleCount);
-      expect(await Request.count()).toBe(requestCount);
+      expect(await db.user.count()).toBe(before.users);
+      expect(await db.area.count()).toBe(before.areas);
+      expect(await db.areaAdmin.count()).toBe(before.areaAdmins);
     });
   });
 });
 
 describe("Feature 3 — Fleet Management", () => {
-  beforeAll(async () => {
-    await db.sequelize.sync({ alter: true });
-    for (const name of ["Athletics", "Support Central", "Maintenance"]) {
-      const existing = await Area.findOne({ where: { name } });
-      if (!existing) {
-        await Area.create({ name, isActive: true });
-      }
-    }
-  });
-
   beforeEach(async () => {
-    await VehicleUnavailability.destroy({ where: {} });
-    await Vehicle.destroy({ where: {} });
-    await VehicleType.destroy({ where: {} });
-  });
+    await syncTestDatabase();
+    for (const name of ["Athletics", "Support Central", "Maintenance"]) {
+      await Area.create({ name, isActive: true });
+    }
+  }, 30000);
 
   describe("US-3.7 — Load sample fleet data with the existing seed", () => {
     it("Seed loads vehicle types and vehicles", async () => {

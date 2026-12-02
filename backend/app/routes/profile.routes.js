@@ -6,6 +6,6 @@ const router = Router();
 
 router.get("/", [authenticate], profile.findMe);
 router.put("/", [authenticate], profile.updateMe);
-router.put("/testing-role", [authenticate], profile.updateTestingRole);
+router.put("/test-role", [authenticate], profile.updateTestRole);
 
 export default router;

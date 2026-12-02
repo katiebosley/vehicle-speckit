@@ -1,6 +1,7 @@
 import path from "path";
 import { pathToFileURL } from "url";
 import db from "../app/models/index.js";
+import logger from "../app/config/logger.js";
 
 const User = db.user;
 const Area = db.area;
@@ -83,6 +84,36 @@ const AREAS = [
     name: "Maintenance",
     description: "Facilities and grounds vehicles.",
   },
+];
+
+const ADMIN_EMAIL = "admin@oc.edu";
+const ALEX_REED_EMAIL = "areed@oc.edu";
+const SAM_COLE_EMAIL = "scole@oc.edu";
+const BOB_JONES_EMAIL = "bjones@oc.edu";
+const CASEY_NGUYEN_EMAIL = "cnguyen@oc.edu";
+const RILEY_PATEL_EMAIL = "rpatel@oc.edu";
+const DRIVER_LICENSE_EXPIRATION = "2099-12-31";
+
+const SEED_USERS = [
+  { email: ADMIN_EMAIL, firstName: "Jordan", lastName: "Blake", role: "admin" },
+  { email: ALEX_REED_EMAIL, firstName: "Alex", lastName: "Reed", role: "area_admin" },
+  { email: SAM_COLE_EMAIL, firstName: "Sam", lastName: "Cole", role: "area_admin" },
+  { email: BOB_JONES_EMAIL, firstName: "Bob", lastName: "Jones", role: "requestor" },
+  {
+    email: CASEY_NGUYEN_EMAIL,
+    firstName: "Casey",
+    lastName: "Nguyen",
+    role: "requestor",
+    isApprovedDriver: true,
+    licenseExpiration: DRIVER_LICENSE_EXPIRATION,
+  },
+  { email: RILEY_PATEL_EMAIL, firstName: "Riley", lastName: "Patel", role: "requestor" },
+];
+
+const SEED_AREAS = [
+  { name: "Athletics", description: "Team vans and buses for OC Athletics." },
+  { name: "Support Central", description: "Vans and carts for Support Central." },
+  { name: "Maintenance", description: "Trucks and service vehicles for Maintenance." },
 ];
 
 const TYPES = [
@@ -170,67 +201,53 @@ async function findByName(model, name) {
   });
 }
 
-async function seedUsers() {
-  const byEmail = new Map();
-  for (const sample of USERS) {
-    const email = sample.email.trim().toLowerCase();
-    let user = await User.findOne({ where: { email } });
-    if (!user) {
-      user = await User.create({
-        email,
-        firstName: sample.firstName,
-        lastName: sample.lastName,
-        phone: sample.phone ?? null,
-        role: sample.role,
-        isApprovedDriver: sample.isApprovedDriver ?? false,
-        licenseExpiration: sample.licenseExpiration ?? null,
-        isActive: true,
-      });
-    }
-    byEmail.set(email, user);
-  }
-  return byEmail;
+async function findOrCreateUser(record) {
+  const [user] = await db.user.findOrCreate({
+    where: { email: record.email },
+    defaults: {
+      firstName: record.firstName,
+      lastName: record.lastName,
+      role: record.role,
+      isApprovedDriver: record.isApprovedDriver ?? false,
+      licenseExpiration: record.licenseExpiration ?? null,
+      isActive: true,
+    },
+  });
+  return user;
 }
 
-async function seedAreas() {
-  const byName = new Map();
-  for (const sample of AREAS) {
-    let area = await Area.findOne({ where: { name: sample.name } });
-    if (!area) {
-      area = await Area.create({
-        name: sample.name,
-        description: sample.description,
-        isActive: true,
-      });
-    }
-    byName.set(sample.name, area);
-  }
-  return byName;
+async function findOrCreateArea(record) {
+  const [area] = await db.area.findOrCreate({
+    where: { name: record.name },
+    defaults: { description: record.description, isActive: true },
+  });
+  return area;
 }
 
-async function seedAreaAdmins(usersByEmail, areasByName) {
-  const links = [
-    { email: SEED_EMAILS.areaAdmin1, areaName: "Athletics" },
-    { email: SEED_EMAILS.areaAdmin2, areaName: "Support Central" },
-    { email: SEED_EMAILS.areaAdmin2, areaName: "Maintenance" },
+export async function seed() {
+  const users = [];
+  for (const record of SEED_USERS) {
+    users.push(await findOrCreateUser(record));
+  }
+
+  const areas = [];
+  for (const record of SEED_AREAS) {
+    areas.push(await findOrCreateArea(record));
+  }
+
+  const byEmail = Object.fromEntries(users.map((user) => [user.email, user]));
+  const byName = Object.fromEntries(areas.map((area) => [area.name, area]));
+  const assignments = [
+    [byEmail[ALEX_REED_EMAIL], byName.Athletics],
+    [byEmail[SAM_COLE_EMAIL], byName["Support Central"]],
+    [byEmail[SAM_COLE_EMAIL], byName.Maintenance],
   ];
 
-  for (const link of links) {
-    const user = usersByEmail.get(link.email.trim().toLowerCase());
-    const area = areasByName.get(link.areaName);
-    if (!user || !area) {
-      continue;
-    }
-    const existing = await AreaAdmin.findOne({
+  for (const [user, area] of assignments) {
+    await db.areaAdmin.findOrCreate({
       where: { userId: user.id, areaId: area.id },
+      defaults: { assignedAt: new Date() },
     });
-    if (!existing) {
-      await AreaAdmin.create({
-        userId: user.id,
-        areaId: area.id,
-        assignedAt: new Date(),
-      });
-    }
   }
 }
 
@@ -476,18 +493,15 @@ export async function seed() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isDirectRun) {
-  seed()
-    .then(async () => {
-      console.log("Seed complete.");
-      console.log("Sign in with a seeded email (Google links by email on first sign-in):");
-      for (const [key, email] of Object.entries(SEED_EMAILS)) {
-        console.log(`  ${key}: ${email}`);
-      }
-      await db.sequelize.close();
-    })
-    .catch(async (err) => {
-      console.error(err.message);
-      await db.sequelize.close();
-      process.exit(1);
-    });
+  try {
+    await db.sequelize.sync();
+    await seed();
+    await seedFleet();
+    logger.info("Seed completed.");
+  } catch (err) {
+    logger.error(`Seed failed: ${err.message}`);
+    process.exitCode = 1;
+  } finally {
+    await db.sequelize.close();
+  }
 }
