@@ -68,7 +68,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       const { user, auth } = await signInAs("requestor");
 
       const res = await request(app)
-        .put(`${API}/profile/testing-role`)
+        .put(`${API}/profile/test-role`)
         .set(auth)
         .send({ role: "admin" });
 
@@ -84,7 +84,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
 
       try {
         const res = await request(app)
-          .put(`${API}/profile/testing-role`)
+          .put(`${API}/profile/test-role`)
           .set(auth)
           .send({ role: "admin" });
 
@@ -154,7 +154,7 @@ describe("Feature 4 — Making and Tracking Requests", () => {
       expect((await db.user.findByPk(user.id)).role).toBe("requestor");
     });
 
-    it("Test-role rejects area_admin", async () => {
+    it("Requestor switches to area admin via profile toggle", async () => {
       const { user, auth } = await signInAs("requestor");
 
       const res = await request(app)
@@ -162,8 +162,21 @@ describe("Feature 4 — Making and Tracking Requests", () => {
         .set(auth)
         .send({ role: "area_admin" });
 
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ id: user.id, role: "area_admin" });
+      expect((await db.user.findByPk(user.id)).role).toBe("area_admin");
+    });
+
+    it("Test-role rejects an invalid role", async () => {
+      const { user, auth } = await signInAs("requestor");
+
+      const res = await request(app)
+        .put(`${API}/profile/test-role`)
+        .set(auth)
+        .send({ role: "superuser" });
+
       expect(res.status).toBe(400);
-      expect(res.body).toEqual({ message: "Role must be admin or requestor." });
+      expect(res.body).toEqual({ message: "Role must be admin, area_admin, or requestor." });
       expect((await db.user.findByPk(user.id)).role).toBe("requestor");
     });
 

@@ -1,9 +1,7 @@
 import db from "../models/index.js";
-import { ROLES } from "../models/user.model.js";
 import logger from "../config/logger.js";
 
 const User = db.user;
-const AreaAdmin = db.areaAdmin;
 
 const exports = {};
 
@@ -61,14 +59,14 @@ exports.updateMe = async (req, res) => {
 };
 
 /** Dev/test only: switch the signed-in user's role without going through Users admin. */
-exports.updateTestingRole = async (req, res) => {
+exports.updateTestRole = async (req, res) => {
   if (process.env.NODE_ENV === "production") {
     return res.status(404).send({ message: "Not found." });
   }
 
   const { role } = req.body ?? {};
-  if (role !== "admin" && role !== "requestor") {
-    return res.status(400).send({ message: "Role must be admin or requestor." });
+  if (role !== "admin" && role !== "area_admin" && role !== "requestor") {
+    return res.status(400).send({ message: "Role must be admin, area_admin, or requestor." });
   }
 
   try {

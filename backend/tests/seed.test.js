@@ -5,7 +5,7 @@
  * Spec: features/feature-3-fleet-management.md
  */
 import db from "../app/models/index.js";
-import { seedFleet } from "../scripts/seed.mjs";
+import { seed, seedFleet } from "../scripts/seed.mjs";
 import { syncTestDatabase } from "./helpers.js";
 
 const User = db.user;
