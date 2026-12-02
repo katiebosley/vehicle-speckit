@@ -1,4 +1,4 @@
-export const ROLE_LABELS = {
+const ROLE_LABELS = {
   admin: "Admin",
   area_admin: "Area Admin",
   requestor: "Requestor",

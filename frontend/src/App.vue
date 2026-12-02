@@ -150,23 +150,6 @@ body,
   padding-inline: 1.25rem;
 }
 
-.oc-row-link {
-  color: rgb(var(--v-theme-primary));
-  font-weight: 600;
-  text-decoration: none;
-  border-bottom: 1px solid color-mix(in srgb, rgb(var(--v-theme-primary)) 35%, transparent);
-}
-
-.oc-row-link:hover,
-.oc-row-link:focus-visible {
-  border-bottom-color: rgb(var(--v-theme-primary));
-}
-
-.oc-row-link:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
-  outline-offset: 2px;
-}
-
 .oc-row-action.v-btn {
   min-width: 40px;
   min-height: 40px;

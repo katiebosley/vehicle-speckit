@@ -13,6 +13,7 @@ const error = ref("");
 const success = ref("");
 const form = reactive({ firstName: "", lastName: "", phone: "" });
 const testingRole = ref("requestor");
+const allowTestingRole = !import.meta.env.PROD;
 
 const nameRules = [
   (value) => !!value?.trim() || "Required",
@@ -185,6 +186,7 @@ async function onRoleChange(role) {
           </v-btn>
 
           <v-select
+            v-if="allowTestingRole"
             v-model="testingRole"
             label="Switch role (testing)"
             :items="ROLE_OPTIONS"
