@@ -60,7 +60,12 @@ exports.updateMe = async (req, res) => {
   }
 };
 
-exports.updateTestRole = async (req, res) => {
+/** Dev/test only: switch the signed-in user's role without going through Users admin. */
+exports.updateTestingRole = async (req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(404).send({ message: "Not found." });
+  }
+
   const { role } = req.body ?? {};
   if (role !== "admin" && role !== "requestor") {
     return res.status(400).send({ message: "Role must be admin or requestor." });

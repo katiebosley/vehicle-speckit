@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
+import { composeLocalDate, toTimeOnly } from "../utils/datetime.js";
 
 const props = defineProps({
   areas: { type: Array, default: () => [] },
@@ -11,40 +12,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["submit", "cancel"]);
-
-function pad(part) {
-  return String(part).padStart(2, "0");
-}
-
-function toDateOnly(value) {
-  if (!value) {
-    return null;
-  }
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function toTimeOnly(value) {
-  if (!value) {
-    return "";
-  }
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function composeLocal(dateValue, timeValue) {
-  const datePart = toDateOnly(dateValue);
-  if (!datePart || !timeValue) {
-    return null;
-  }
-  return new Date(`${datePart}T${timeValue}`);
-}
 
 const form = ref({
   areaId: null,
@@ -78,10 +45,10 @@ const dateRangeRules = [
 ];
 
 const composedDeparture = computed(() =>
-  composeLocal(form.value.dateRange?.[0], form.value.departureTime)
+  composeLocalDate(form.value.dateRange?.[0], form.value.departureTime)
 );
 const composedReturn = computed(() =>
-  composeLocal(form.value.dateRange?.[1] ?? form.value.dateRange?.[0], form.value.returnTime)
+  composeLocalDate(form.value.dateRange?.[1] ?? form.value.dateRange?.[0], form.value.returnTime)
 );
 
 watch(

@@ -14,6 +14,7 @@ const error = ref("");
 const success = ref("");
 const form = reactive({ firstName: "", lastName: "", phone: "" });
 const testingRole = ref("requestor");
+const allowTestingRole = !import.meta.env.PROD;
 
 const nameRules = [
   (value) => !!value?.trim() || "Required",
@@ -183,10 +184,15 @@ async function setTestRole(isAdmin) {
           >
             Save
           </v-btn>
-          <v-switch
-            :model-value="adminOn"
-            label="Admin"
-            color="primary"
+
+          <v-select
+            v-if="allowTestingRole"
+            v-model="testingRole"
+            label="Switch role (testing)"
+            :items="ROLE_OPTIONS"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
             hide-details
             :loading="roleSaving"
             :disabled="roleSaving"

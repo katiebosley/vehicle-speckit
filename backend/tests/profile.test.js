@@ -77,6 +77,24 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       expect((await db.user.findByPk(user.id)).role).toBe("admin");
     });
 
+    it("testing role endpoint is disabled in production", async () => {
+      const previousEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = "production";
+      const { user, auth } = await signInAs("requestor");
+
+      try {
+        const res = await request(app)
+          .put(`${API}/profile/testing-role`)
+          .set(auth)
+          .send({ role: "admin" });
+
+        expect(res.status).toBe(404);
+        expect((await db.user.findByPk(user.id)).role).toBe("requestor");
+      } finally {
+        process.env.NODE_ENV = previousEnv;
+      }
+    });
+
     it("rejects a whitespace-only first name, a missing last name, and a long phone", async () => {
       const { auth } = await signInAs("requestor");
 
