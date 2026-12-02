@@ -5,13 +5,12 @@
  * Spec: features/feature-3-fleet-management.md
  */
 import db from "../app/models/index.js";
-import { seed, seedFleet } from "../scripts/seed.mjs";
+import { seedFleet } from "../scripts/seed.mjs";
 import { syncTestDatabase } from "./helpers.js";
 
 const Area = db.area;
 const VehicleType = db.vehicleType;
 const Vehicle = db.vehicle;
-const VehicleUnavailability = db.vehicleUnavailability;
 
 describe("Feature 2 — Areas, Area Admins & Deployment", () => {
   beforeEach(async () => {
@@ -68,21 +67,12 @@ describe("Feature 2 — Areas, Area Admins & Deployment", () => {
 });
 
 describe("Feature 3 — Fleet Management", () => {
-  beforeAll(async () => {
-    await db.sequelize.sync({ alter: true });
-    for (const name of ["Athletics", "Support Central", "Maintenance"]) {
-      const existing = await Area.findOne({ where: { name } });
-      if (!existing) {
-        await Area.create({ name, isActive: true });
-      }
-    }
-  });
-
   beforeEach(async () => {
-    await VehicleUnavailability.destroy({ where: {} });
-    await Vehicle.destroy({ where: {} });
-    await VehicleType.destroy({ where: {} });
-  });
+    await syncTestDatabase();
+    for (const name of ["Athletics", "Support Central", "Maintenance"]) {
+      await Area.create({ name, isActive: true });
+    }
+  }, 30000);
 
   describe("US-3.7 — Load sample fleet data with the existing seed", () => {
     it("Seed loads vehicle types and vehicles", async () => {

@@ -484,8 +484,8 @@ describe("Feature 5 — Vehicle Management", () => {
       const type = await makeType();
       const van12 = await makeVehicle(area, type, { name: "Van 12" });
       const admin = await areaAdminFor(area);
-      const start = new Date("2026-11-20T14:00:00.000Z");
-      const end = new Date("2026-11-20T22:00:00.000Z");
+      const start = futureStart();
+      const end = futureEnd();
       const booked = await makeRequest(area, type, { status: "approved", departureAt: start, returnAt: end });
       await db.vehicleAssignment.create({
         requestId: booked.id,
@@ -495,8 +495,8 @@ describe("Feature 5 — Vehicle Management", () => {
       });
       const trip = await makeRequest(area, type, {
         status: "approved",
-        departureAt: new Date("2026-11-20T18:00:00.000Z"),
-        returnAt: new Date("2026-11-20T23:00:00.000Z"),
+        departureAt: new Date(start.getTime() + 4 * 60 * 60 * 1000),
+        returnAt: new Date(end.getTime() + 60 * 60 * 1000),
       });
       const keeper = await makeVehicle(area, type);
       await db.vehicleAssignment.create({
