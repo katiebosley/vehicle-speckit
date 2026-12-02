@@ -27,6 +27,18 @@ function personName(user) {
   return user ? `${user.firstName} ${user.lastName}`.trim() : null;
 }
 
+/** Feature 3 FR-013: optional name, else "year make model". */
+function displayNameOf(vehicle) {
+  if (!vehicle) {
+    return null;
+  }
+  const name = typeof vehicle.name === "string" ? vehicle.name.trim() : "";
+  if (name) {
+    return name;
+  }
+  return `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+}
+
 function utcDate(value) {
   return new Date(value).toISOString().slice(0, 10);
 }

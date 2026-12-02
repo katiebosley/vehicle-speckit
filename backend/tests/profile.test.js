@@ -64,6 +64,19 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       });
     });
 
+    it("testing role endpoint switches the signed-in user's role", async () => {
+      const { user, auth } = await signInAs("requestor");
+
+      const res = await request(app)
+        .put(`${API}/profile/testing-role`)
+        .set(auth)
+        .send({ role: "admin" });
+
+      expect(res.status).toBe(200);
+      expect(res.body.role).toBe("admin");
+      expect((await db.user.findByPk(user.id)).role).toBe("admin");
+    });
+
     it("rejects a whitespace-only first name, a missing last name, and a long phone", async () => {
       const { auth } = await signInAs("requestor");
 

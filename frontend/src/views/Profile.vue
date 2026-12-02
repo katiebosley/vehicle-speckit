@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from "vue";
 import Utils from "../config/utils.js";
 import profileServices from "../services/profileServices.js";
-import { roleLabel } from "../utils/roles.js";
+import { ROLE_OPTIONS, roleLabel } from "../utils/roles.js";
 
 const formRef = ref(null);
 const profile = ref(null);
@@ -13,6 +13,7 @@ const adminOn = ref(false);
 const error = ref("");
 const success = ref("");
 const form = reactive({ firstName: "", lastName: "", phone: "" });
+const testingRole = ref("requestor");
 
 const nameRules = [
   (value) => !!value?.trim() || "Required",
@@ -101,13 +102,15 @@ async function setTestRole(isAdmin) {
 
 <template>
   <v-container class="py-8">
-    <h1 class="text-h4 mb-4">My Profile</h1>
+    <div class="oc-page-header">
+      <h1 class="text-h4">My Profile</h1>
+    </div>
 
     <v-progress-linear v-if="loading" indeterminate color="primary" />
     <v-alert v-if="error" type="error" class="mb-4">{{ error }}</v-alert>
     <v-alert v-if="success" type="success" class="mb-4">{{ success }}</v-alert>
 
-    <v-card v-if="profile" rounded="lg" elevation="2" class="pa-4">
+    <v-card v-if="profile" class="pa-6" border>
       <v-form ref="formRef" @submit.prevent="save">
         <v-row>
           <v-col cols="12" md="6">
@@ -130,13 +133,22 @@ async function setTestRole(isAdmin) {
             <v-text-field v-model="form.phone" label="Phone" :rules="phoneRules" data-test="phone" />
           </v-col>
           <v-col cols="12" md="6">
-            <v-text-field label="Email" :model-value="profile.email" readonly data-test="email" />
+            <v-text-field
+              label="Email"
+              :model-value="profile.email"
+              readonly
+              class="oc-field-readonly"
+              bg-color="surface-variant"
+              data-test="email"
+            />
           </v-col>
           <v-col cols="12" md="4">
             <v-text-field
               label="Role"
               :model-value="roleLabel(profile.role)"
               readonly
+              class="oc-field-readonly"
+              bg-color="surface-variant"
               data-test="role"
             />
           </v-col>
@@ -145,6 +157,8 @@ async function setTestRole(isAdmin) {
               label="Approved driver"
               :model-value="profile.isApprovedDriver ? 'Yes' : 'No'"
               readonly
+              class="oc-field-readonly"
+              bg-color="surface-variant"
             />
           </v-col>
           <v-col cols="12" md="4">
@@ -152,6 +166,8 @@ async function setTestRole(isAdmin) {
               label="License expires"
               :model-value="profile.licenseExpiration || '—'"
               readonly
+              class="oc-field-readonly"
+              bg-color="surface-variant"
             />
           </v-col>
         </v-row>

@@ -1,8 +1,8 @@
 import { load } from "webfontloader";
 
-/** OC Academic Edition — Inter (see ui-style-system.mdc) */
+/** Registrar Schedule Grid — Source Sans 3 (Operate workhorse) */
 export async function loadFonts() {
   load({
-    google: { families: ["Inter:400,700&display=swap"] },
+    google: { families: ["Source+Sans+3:400,500,600,700&display=swap"] },
   });
 }

@@ -1,7 +1,9 @@
 import db from "../models/index.js";
+import { ROLES } from "../models/user.model.js";
 import logger from "../config/logger.js";
 
 const User = db.user;
+const AreaAdmin = db.areaAdmin;
 
 const exports = {};
 

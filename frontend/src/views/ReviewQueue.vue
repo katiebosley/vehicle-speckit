@@ -1,5 +1,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
+import SortableTh from "../components/SortableTh.vue";
+import TablePager from "../components/TablePager.vue";
+import { useTablePage } from "../composables/useTablePage.js";
+import { useTableSort } from "../composables/useTableSort.js";
 import destinationServices from "../services/destinationServices.js";
 import reviewServices from "../services/reviewServices.js";
 
@@ -16,6 +20,57 @@ const requests = ref([]);
 const destinations = ref([]);
 const loading = ref(false);
 const error = ref("");
+
+const {
+  sortedRows: sortedRequests,
+  toggleSort: toggleRequestSort,
+  isActive: isRequestSortActive,
+  sortIcon: requestSortIcon,
+  ariaSort: requestAriaSort,
+} = useTableSort(requests, {
+  getters: {
+    departure: (row) => (row.departure_at ? new Date(row.departure_at) : null),
+    return: (row) => (row.return_at ? new Date(row.return_at) : null),
+    area: (row) => row.area_name || "",
+    requestor: (row) => row.requester_name || "",
+    destination: (row) => row.destination_name || "",
+    purpose: (row) => row.purpose || "",
+    vehicleType: (row) => `${row.vehicle_type_name || ""} ${row.vehicles_needed ?? ""}`,
+    passengers: (row) => row.passenger_count ?? -1,
+    vehicles: (row) => (row.assignments || []).map((item) => item.vehicle_name).join(", "),
+  },
+});
+
+const {
+  sortedRows: sortedDestinations,
+  toggleSort: toggleDestinationSort,
+  isActive: isDestinationSortActive,
+  sortIcon: destinationSortIcon,
+  ariaSort: destinationAriaSort,
+} = useTableSort(destinations, {
+  getters: {
+    name: (row) => row.name || "",
+    active: (row) => Boolean(row.is_active),
+  },
+});
+
+const {
+  page: requestPage,
+  pageSize: requestPageSize,
+  pageCount: requestPageCount,
+  total: requestTotal,
+  pageRows: pagedRequests,
+  rangeLabel: requestRangeLabel,
+} = useTablePage(sortedRequests);
+
+const {
+  page: destinationPage,
+  pageSize: destinationPageSize,
+  pageCount: destinationPageCount,
+  total: destinationTotal,
+  pageRows: pagedDestinations,
+  rangeLabel: destinationRangeLabel,
+} = useTablePage(sortedDestinations);
 
 const dialog = ref("");
 const activeRequest = ref(null);
@@ -124,12 +179,42 @@ function toIso(value) {
   return value ? new Date(value).toISOString() : null;
 }
 
+function vehicleLabel(vehicle) {
+  if (!vehicle) {
+    return "";
+  }
+  const labeled = String(vehicle.displayName || vehicle.name || "").trim();
+  if (labeled) {
+    return labeled;
+  }
+  if (vehicle.license_plate) {
+    return vehicle.license_plate;
+  }
+  return `Vehicle #${vehicle.id}`;
+}
+
 async function loadPickers(request) {
   const [vehicleResponse, driverResponse] = await Promise.all([
     reviewServices.availableVehicles(request.id),
     reviewServices.eligibleDrivers(request.id),
   ]);
-  vehicles.value = vehicleResponse.data;
+  const byId = new Map(
+    (vehicleResponse.data || []).map((vehicle) => [
+      vehicle.id,
+      { ...vehicle, name: vehicleLabel(vehicle) },
+    ])
+  );
+  for (const assignment of request.assignments || []) {
+    if (assignment.vehicle_id != null && !byId.has(assignment.vehicle_id)) {
+      byId.set(assignment.vehicle_id, {
+        id: assignment.vehicle_id,
+        name: assignment.vehicle_name || `Vehicle #${assignment.vehicle_id}`,
+        capacity: assignment.capacity,
+        license_plate: assignment.license_plate,
+      });
+    }
+  }
+  vehicles.value = [...byId.values()];
   drivers.value = driverResponse.data;
 }
 
@@ -455,9 +540,11 @@ async function submitDestination() {
 
 <template>
   <v-container>
-    <h1 class="text-h5 mb-4">Review Requests</h1>
+    <div class="oc-page-header">
+      <h1 class="text-h4">Review Requests</h1>
+    </div>
 
-    <v-tabs v-model="tab" class="mb-4">
+    <v-tabs v-model="tab" class="mb-4" show-arrows>
       <v-tab v-for="item in tabs" :key="item.value" :value="item.value">{{ item.title }}</v-tab>
     </v-tabs>
 
@@ -469,38 +556,33 @@ async function submitDestination() {
       No destinations yet. Create your first destination.
     </p>
 
-    <v-table v-if="tab !== 'destinations' && requests.length">
-      <thead>
-        <tr>
-          <th>Departure</th>
-          <th>Return</th>
-          <th>Area</th>
-          <th>Requestor</th>
-          <th>Destination</th>
-          <th>Purpose</th>
-          <th>Vehicle type</th>
-          <th>Passengers</th>
-          <th v-if="showVehicles">Vehicles</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="request in requests" :key="request.id">
-          <td>{{ when(request.departure_at) }}</td>
-          <td>{{ when(request.return_at) }}</td>
-          <td>{{ request.area_name }}</td>
-          <td>{{ request.requester_name }}</td>
-          <td>{{ request.destination_name }}</td>
-          <td>{{ request.purpose }}</td>
-          <td>{{ request.vehicle_type_name }} × {{ request.vehicles_needed }}</td>
-          <td>{{ request.passenger_count }}</td>
-          <td v-if="showVehicles">
-            <div v-for="assignment in request.assignments" :key="assignment.id">
-              {{ assignment.vehicle_name }}
+    <template v-if="tab !== 'destinations' && requests.length">
+      <div class="d-md-none">
+        <v-card
+          v-for="request in pagedRequests"
+          :key="request.id"
+          rounded="lg"
+          class="pa-4 mb-3"
+          elevation="1"
+        >
+          <div class="text-subtitle-1 font-weight-medium">{{ request.purpose }}</div>
+          <div class="text-body-2">
+            {{ when(request.departure_at) }} – {{ when(request.return_at) }}
+          </div>
+          <div class="text-body-2">
+            {{ request.area_name }} · {{ request.requester_name }} · {{ request.destination_name }}
+          </div>
+          <div class="text-body-2">
+            {{ request.vehicle_type_name }} × {{ request.vehicles_needed }} ·
+            {{ request.passenger_count }} passengers
+          </div>
+          <div v-if="showVehicles" class="text-body-2 mt-2">
+            <div v-for="assignment in request.assignments" :key="assignment.id" class="d-flex align-center ga-1">
+              <span>{{ assignment.vehicle_name }}</span>
               <v-btn
                 v-if="tab === 'completed' && assignment.trip_log"
                 icon
-                size="small"
+                class="oc-row-action"
                 aria-label="Edit trip log"
                 variant="text"
                 @click="openTrip(assignment)"
@@ -508,23 +590,41 @@ async function submitDestination() {
                 <v-icon>mdi-pencil</v-icon>
               </v-btn>
             </div>
-          </td>
-          <td>
+          </div>
+          <div class="d-flex flex-wrap ga-1 mt-3">
             <template v-if="tab === 'pending'">
-              <v-btn icon size="small" aria-label="Approve request" variant="text" @click="openApprove(request)">
+              <v-btn
+                icon
+                class="oc-row-action"
+                aria-label="Approve request"
+                variant="text"
+                @click="openApprove(request)"
+              >
                 <v-icon>mdi-check</v-icon>
               </v-btn>
-              <v-btn icon size="small" aria-label="Deny request" variant="text" @click="openDeny(request)">
+              <v-btn
+                icon
+                class="oc-row-action"
+                aria-label="Deny request"
+                variant="text"
+                @click="openDeny(request)"
+              >
                 <v-icon>mdi-close</v-icon>
               </v-btn>
             </template>
             <template v-else-if="tab === 'approved'">
-              <v-btn icon size="small" aria-label="Manage assignments" variant="text" @click="openManage(request)">
+              <v-btn
+                icon
+                class="oc-row-action"
+                aria-label="Manage assignments"
+                variant="text"
+                @click="openManage(request)"
+              >
                 <v-icon>mdi-car</v-icon>
               </v-btn>
               <v-btn
                 icon
-                size="small"
+                class="oc-row-action"
                 aria-label="Complete request"
                 variant="text"
                 :disabled="!tripEnded(request)"
@@ -536,40 +636,267 @@ async function submitDestination() {
             <v-btn
               v-else-if="tab === 'completed'"
               icon
-              size="small"
+              class="oc-row-action"
               aria-label="View trip logs"
               variant="text"
               @click="openLogs(request)"
             >
               <v-icon>mdi-notebook</v-icon>
             </v-btn>
-          </td>
-        </tr>
-      </tbody>
-    </v-table>
+          </div>
+        </v-card>
+      </div>
 
-    <div v-if="tab === 'destinations'">
-      <v-btn color="primary" class="oc-cta mb-4" @click="openDestination">+ New destination</v-btn>
-      <v-table v-if="destinations.length">
+      <div class="d-none d-md-block oc-schedule-table">
+      <v-table>
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Active</th>
+            <SortableTh
+              label="Departure"
+              column="departure"
+              :active="isRequestSortActive('departure')"
+              :icon="requestSortIcon('departure')"
+              :aria-sort="requestAriaSort('departure')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Return"
+              column="return"
+              :active="isRequestSortActive('return')"
+              :icon="requestSortIcon('return')"
+              :aria-sort="requestAriaSort('return')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Area"
+              column="area"
+              :active="isRequestSortActive('area')"
+              :icon="requestSortIcon('area')"
+              :aria-sort="requestAriaSort('area')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Requestor"
+              column="requestor"
+              :active="isRequestSortActive('requestor')"
+              :icon="requestSortIcon('requestor')"
+              :aria-sort="requestAriaSort('requestor')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Destination"
+              column="destination"
+              :active="isRequestSortActive('destination')"
+              :icon="requestSortIcon('destination')"
+              :aria-sort="requestAriaSort('destination')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Purpose"
+              column="purpose"
+              :active="isRequestSortActive('purpose')"
+              :icon="requestSortIcon('purpose')"
+              :aria-sort="requestAriaSort('purpose')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Vehicle type"
+              column="vehicleType"
+              :active="isRequestSortActive('vehicleType')"
+              :icon="requestSortIcon('vehicleType')"
+              :aria-sort="requestAriaSort('vehicleType')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Passengers"
+              column="passengers"
+              :active="isRequestSortActive('passengers')"
+              :icon="requestSortIcon('passengers')"
+              :aria-sort="requestAriaSort('passengers')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              v-if="showVehicles"
+              label="Vehicles"
+              column="vehicles"
+              :active="isRequestSortActive('vehicles')"
+              :icon="requestSortIcon('vehicles')"
+              :aria-sort="requestAriaSort('vehicles')"
+              @sort="toggleRequestSort"
+            />
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="destination in destinations" :key="destination.id">
+          <tr v-for="request in pagedRequests" :key="request.id">
+            <td>{{ when(request.departure_at) }}</td>
+            <td>{{ when(request.return_at) }}</td>
+            <td>{{ request.area_name }}</td>
+            <td>{{ request.requester_name }}</td>
+            <td>{{ request.destination_name }}</td>
+            <td>{{ request.purpose }}</td>
+            <td>{{ request.vehicle_type_name }} × {{ request.vehicles_needed }}</td>
+            <td>{{ request.passenger_count }}</td>
+            <td v-if="showVehicles">
+              <div v-for="assignment in request.assignments" :key="assignment.id">
+                {{ assignment.vehicle_name }}
+                <v-btn
+                  v-if="tab === 'completed' && assignment.trip_log"
+                  icon
+                  class="oc-row-action"
+                  aria-label="Edit trip log"
+                  variant="text"
+                  @click="openTrip(assignment)"
+                >
+                  <v-icon>mdi-pencil</v-icon>
+                </v-btn>
+              </div>
+            </td>
+            <td>
+              <template v-if="tab === 'pending'">
+                <v-btn
+                  icon
+                  class="oc-row-action"
+                  aria-label="Approve request"
+                  variant="text"
+                  @click="openApprove(request)"
+                >
+                  <v-icon>mdi-check</v-icon>
+                </v-btn>
+                <v-btn
+                  icon
+                  class="oc-row-action"
+                  aria-label="Deny request"
+                  variant="text"
+                  @click="openDeny(request)"
+                >
+                  <v-icon>mdi-close</v-icon>
+                </v-btn>
+              </template>
+              <template v-else-if="tab === 'approved'">
+                <v-btn
+                  icon
+                  class="oc-row-action"
+                  aria-label="Manage assignments"
+                  variant="text"
+                  @click="openManage(request)"
+                >
+                  <v-icon>mdi-car</v-icon>
+                </v-btn>
+                <v-btn
+                  icon
+                  class="oc-row-action"
+                  aria-label="Complete request"
+                  variant="text"
+                  :disabled="!tripEnded(request)"
+                  @click="openComplete(request)"
+                >
+                  <v-icon>mdi-flag-checkered</v-icon>
+                </v-btn>
+              </template>
+              <v-btn
+                v-else-if="tab === 'completed'"
+                icon
+                class="oc-row-action"
+                aria-label="View trip logs"
+                variant="text"
+                @click="openLogs(request)"
+              >
+                <v-icon>mdi-notebook</v-icon>
+              </v-btn>
+            </td>
+          </tr>
+        </tbody>
+      </v-table>
+      </div>
+
+      <TablePager
+        v-model:page="requestPage"
+        :page-count="requestPageCount"
+        :total="requestTotal"
+        :page-size="requestPageSize"
+        :range-label="requestRangeLabel"
+      />
+    </template>
+
+    <div v-if="tab === 'destinations'">
+      <v-btn color="primary" class="oc-cta mb-4" @click="openDestination">+ New destination</v-btn>
+      <div v-if="destinations.length" class="d-md-none">
+        <v-card
+          v-for="destination in pagedDestinations"
+          :key="destination.id"
+          rounded="lg"
+          class="pa-4 mb-3"
+          elevation="1"
+        >
+          <div class="d-flex justify-space-between align-center ga-3">
+            <div>
+              <div class="text-subtitle-1 font-weight-medium">{{ destination.name }}</div>
+              <div class="text-body-2">{{ destination.is_active ? "Active" : "Inactive" }}</div>
+            </div>
+            <v-btn
+              icon
+              class="oc-row-action"
+              aria-label="Edit destination"
+              variant="text"
+              @click="openEditDestination(destination)"
+            >
+              <v-icon>mdi-pencil</v-icon>
+            </v-btn>
+          </div>
+        </v-card>
+      </div>
+      <div v-if="destinations.length" class="d-none d-md-block oc-schedule-table">
+      <v-table>
+        <thead>
+          <tr>
+            <SortableTh
+              label="Name"
+              column="name"
+              :active="isDestinationSortActive('name')"
+              :icon="destinationSortIcon('name')"
+              :aria-sort="destinationAriaSort('name')"
+              @sort="toggleDestinationSort"
+            />
+            <SortableTh
+              label="Active"
+              column="active"
+              :active="isDestinationSortActive('active')"
+              :icon="destinationSortIcon('active')"
+              :aria-sort="destinationAriaSort('active')"
+              @sort="toggleDestinationSort"
+            />
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="destination in pagedDestinations" :key="destination.id">
             <td>{{ destination.name }}</td>
             <td>{{ destination.is_active ? "Yes" : "No" }}</td>
             <td>
-              <v-btn icon size="small" aria-label="Edit destination" variant="text" @click="openEditDestination(destination)">
+              <v-btn
+                icon
+                class="oc-row-action"
+                aria-label="Edit destination"
+                variant="text"
+                @click="openEditDestination(destination)"
+              >
                 <v-icon>mdi-pencil</v-icon>
               </v-btn>
             </td>
           </tr>
         </tbody>
       </v-table>
+      </div>
+
+      <TablePager
+        v-if="destinations.length"
+        v-model:page="destinationPage"
+        :page-count="destinationPageCount"
+        :total="destinationTotal"
+        :page-size="destinationPageSize"
+        :range-label="destinationRangeLabel"
+      />
     </div>
 
     <v-dialog v-if="dialog === 'approve'" model-value max-width="720" @update:model-value="onDialog">
@@ -601,7 +928,7 @@ async function submitDestination() {
               item-value="id"
               clearable
             />
-            <v-btn icon size="small" aria-label="Remove vehicle" variant="text" @click="removeRow(index)">
+            <v-btn icon class="oc-row-action" aria-label="Remove vehicle" variant="text" @click="removeRow(index)">
               <v-icon>mdi-delete</v-icon>
             </v-btn>
           </div>
@@ -660,7 +987,7 @@ async function submitDestination() {
             />
             <v-btn
               icon
-              size="small"
+              class="oc-row-action"
               aria-label="Remove assignment"
               variant="text"
               :disabled="locked"
@@ -711,7 +1038,7 @@ async function submitDestination() {
             <p v-if="assignment.trip_log">End mileage {{ assignment.trip_log.end_mileage }}</p>
             <v-btn
               v-if="assignment.trip_log"
-              size="small"
+              class="oc-row-action"
               aria-label="Edit trip log"
               variant="text"
               @click="openTrip(assignment)"

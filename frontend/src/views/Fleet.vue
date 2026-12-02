@@ -1,9 +1,14 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
+import SortableTh from "../components/SortableTh.vue";
+import TablePager from "../components/TablePager.vue";
+import { useTablePage } from "../composables/useTablePage.js";
+import { useTableSort } from "../composables/useTableSort.js";
 import Utils from "../config/utils.js";
 import areaServices from "../services/areaServices.js";
 import vehicleServices from "../services/vehicleServices.js";
 import vehicleTypeServices from "../services/vehicleTypeServices.js";
+import scheduleServices from "../services/scheduleServices.js";
 
 const makes = ["Chevrolet", "Ford", "GMC", "Honda", "Toyota", "Club Car"];
 const models = ["Camry", "Colorado", "F-150", "Odyssey", "Transit", "Onward"];
@@ -40,6 +45,27 @@ const loading = ref(false);
 const loadError = ref("");
 const filters = ref({ areaId: null, vehicleTypeId: null, status: null });
 
+const { sortedRows: sortedVehicles, toggleSort, isActive, sortIcon, ariaSort } = useTableSort(vehicles, {
+  getters: {
+    vehicle: (row) => row.displayName || "",
+    plate: (row) => row.licensePlate || "",
+    type: (row) => row.vehicleTypeName || "",
+    area: (row) => row.areaName || "",
+    seats: (row) => row.capacity ?? -1,
+    mileage: (row) => row.currentMileage ?? -1,
+    status: (row) => statusLabels[row.status] || row.status || "",
+  },
+});
+
+const {
+  page,
+  pageSize,
+  pageCount,
+  total,
+  pageRows: pagedVehicles,
+  rangeLabel,
+} = useTablePage(sortedVehicles);
+
 const dialog = ref(false);
 const editing = ref(null);
 const saving = ref(false);
@@ -52,6 +78,12 @@ const blockVehicle = ref(null);
 const blockError = ref("");
 const blockSaving = ref(false);
 const blockForm = ref({ startsAt: "", endsAt: "", reason: "" });
+
+const historyDialog = ref(false);
+const historyVehicle = ref(null);
+const history = ref([]);
+const historyLoading = ref(false);
+const historyError = ref("");
 
 const emptyForm = () => ({
   areaId: null,
@@ -220,6 +252,22 @@ async function confirmRetire() {
   await save();
 }
 
+async function openHistory(vehicle) {
+  historyVehicle.value = vehicle;
+  history.value = [];
+  historyError.value = "";
+  historyDialog.value = true;
+  historyLoading.value = true;
+  try {
+    const response = await scheduleServices.tripLogs(vehicle.id);
+    history.value = response.data;
+  } catch (err) {
+    historyError.value = err.response?.data?.message || "Could not load trip history.";
+  } finally {
+    historyLoading.value = false;
+  }
+}
+
 async function openBlocks(vehicle) {
   blockError.value = "";
   blockForm.value = { startsAt: "", endsAt: "", reason: "" };
@@ -289,40 +337,43 @@ onMounted(async () => {
 
 <template>
   <v-container class="py-8">
-    <div class="d-flex align-center justify-space-between mb-4">
+    <div class="oc-page-header">
       <h1 class="text-h4">Fleet</h1>
       <v-btn color="primary" class="oc-cta" @click="openCreate">+ New vehicle</v-btn>
     </div>
 
-    <div class="d-flex flex-wrap ga-4 mb-4">
-      <v-select
-        v-model="filters.areaId"
-        :items="areas"
-        item-title="name"
-        item-value="id"
-        label="Area"
-        clearable
-        hide-details
-        style="max-width: 220px"
-      />
-      <v-select
-        v-model="filters.vehicleTypeId"
-        :items="types"
-        item-title="name"
-        item-value="id"
-        label="Type"
-        clearable
-        hide-details
-        style="max-width: 220px"
-      />
-      <v-select
-        v-model="filters.status"
-        :items="[{ title: 'Any', value: null }, ...statuses]"
-        label="Status"
-        hide-details
-        style="max-width: 220px"
-      />
-    </div>
+    <v-row class="mb-4" density="comfortable">
+      <v-col cols="12" sm="6" md="4">
+        <v-select
+          v-model="filters.areaId"
+          :items="areas"
+          item-title="name"
+          item-value="id"
+          label="Area"
+          clearable
+          hide-details
+        />
+      </v-col>
+      <v-col cols="12" sm="6" md="4">
+        <v-select
+          v-model="filters.vehicleTypeId"
+          :items="types"
+          item-title="name"
+          item-value="id"
+          label="Type"
+          clearable
+          hide-details
+        />
+      </v-col>
+      <v-col cols="12" sm="6" md="4">
+        <v-select
+          v-model="filters.status"
+          :items="[{ title: 'Any', value: null }, ...statuses]"
+          label="Status"
+          hide-details
+        />
+      </v-col>
+    </v-row>
 
     <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-4" />
     <v-alert v-if="loadError" type="error" class="mb-4">{{ loadError }}</v-alert>
@@ -334,39 +385,159 @@ onMounted(async () => {
       No vehicles match these filters.
     </p>
 
-    <v-table v-else-if="!loading && vehicles.length > 0">
-      <thead>
-        <tr>
-          <th>vehicle</th>
-          <th>plate</th>
-          <th>type</th>
-          <th>area</th>
-          <th>seats</th>
-          <th>mileage</th>
-          <th>status</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="vehicle in vehicles" :key="vehicle.id">
-          <td>{{ vehicle.displayName }}</td>
-          <td>{{ vehicle.licensePlate }}</td>
-          <td>{{ vehicle.vehicleTypeName }}</td>
-          <td>{{ vehicle.areaName }}</td>
-          <td>{{ vehicle.capacity }}</td>
-          <td>{{ vehicle.currentMileage }}</td>
-          <td>{{ statusLabels[vehicle.status] }}</td>
-          <td>
-            <v-btn icon size="small" aria-label="Edit vehicle" variant="text" @click="openEdit(vehicle)">
+    <template v-else-if="!loading && vehicles.length > 0">
+      <div class="d-md-none">
+        <v-card
+          v-for="vehicle in pagedVehicles"
+          :key="vehicle.id"
+          rounded="lg"
+          class="pa-4 mb-3"
+          elevation="1"
+        >
+          <div class="text-subtitle-1 font-weight-medium">{{ vehicle.displayName }}</div>
+          <div class="text-body-2">
+            {{ vehicle.licensePlate }} · {{ vehicle.vehicleTypeName }} · {{ vehicle.areaName }}
+          </div>
+          <div class="text-body-2 d-flex flex-wrap align-center ga-2 mt-1">
+            <span>{{ vehicle.capacity }} seats · {{ vehicle.currentMileage }} mi</span>
+            <span :class="`oc-status oc-status--${vehicle.status === 'available' ? 'approved' : vehicle.status === 'retired' ? 'denied' : 'pending'}`">
+              {{ statusLabels[vehicle.status] }}
+            </span>
+          </div>
+          <div class="d-flex flex-wrap ga-1 mt-3">
+            <v-btn
+              icon
+              class="oc-row-action"
+              aria-label="Edit vehicle"
+              variant="text"
+              @click="openEdit(vehicle)"
+            >
               <v-icon>mdi-pencil</v-icon>
             </v-btn>
-            <v-btn icon size="small" aria-label="Block dates" variant="text" @click="openBlocks(vehicle)">
+            <v-btn
+              icon
+              class="oc-row-action"
+              aria-label="Block dates"
+              variant="text"
+              @click="openBlocks(vehicle)"
+            >
               <v-icon>mdi-calendar-lock</v-icon>
             </v-btn>
-          </td>
-        </tr>
-      </tbody>
-    </v-table>
+            <v-btn variant="text" @click="openHistory(vehicle)">Trip history</v-btn>
+          </div>
+        </v-card>
+      </div>
+
+      <div class="d-none d-md-block oc-schedule-table">
+      <v-table>
+        <thead>
+          <tr>
+            <SortableTh
+              label="Vehicle"
+              column="vehicle"
+              :active="isActive('vehicle')"
+              :icon="sortIcon('vehicle')"
+              :aria-sort="ariaSort('vehicle')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Plate"
+              column="plate"
+              :active="isActive('plate')"
+              :icon="sortIcon('plate')"
+              :aria-sort="ariaSort('plate')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Type"
+              column="type"
+              :active="isActive('type')"
+              :icon="sortIcon('type')"
+              :aria-sort="ariaSort('type')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Area"
+              column="area"
+              :active="isActive('area')"
+              :icon="sortIcon('area')"
+              :aria-sort="ariaSort('area')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Seats"
+              column="seats"
+              :active="isActive('seats')"
+              :icon="sortIcon('seats')"
+              :aria-sort="ariaSort('seats')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Mileage"
+              column="mileage"
+              :active="isActive('mileage')"
+              :icon="sortIcon('mileage')"
+              :aria-sort="ariaSort('mileage')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Status"
+              column="status"
+              :active="isActive('status')"
+              :icon="sortIcon('status')"
+              :aria-sort="ariaSort('status')"
+              @sort="toggleSort"
+            />
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="vehicle in pagedVehicles" :key="vehicle.id">
+            <td>{{ vehicle.displayName }}</td>
+            <td>{{ vehicle.licensePlate }}</td>
+            <td>{{ vehicle.vehicleTypeName }}</td>
+            <td>{{ vehicle.areaName }}</td>
+            <td>{{ vehicle.capacity }}</td>
+            <td>{{ vehicle.currentMileage }}</td>
+            <td>
+              <span :class="`oc-status oc-status--${vehicle.status === 'available' ? 'approved' : vehicle.status === 'retired' ? 'denied' : 'pending'}`">
+                {{ statusLabels[vehicle.status] }}
+              </span>
+            </td>
+            <td>
+              <v-btn
+                icon
+                class="oc-row-action"
+                aria-label="Edit vehicle"
+                variant="text"
+                @click="openEdit(vehicle)"
+              >
+                <v-icon>mdi-pencil</v-icon>
+              </v-btn>
+              <v-btn
+                icon
+                class="oc-row-action"
+                aria-label="Block dates"
+                variant="text"
+                @click="openBlocks(vehicle)"
+              >
+                <v-icon>mdi-calendar-lock</v-icon>
+              </v-btn>
+              <v-btn variant="text" @click="openHistory(vehicle)">Trip history</v-btn>
+            </td>
+          </tr>
+        </tbody>
+      </v-table>
+      </div>
+
+      <TablePager
+        v-model:page="page"
+        :page-count="pageCount"
+        :total="total"
+        :page-size="pageSize"
+        :range-label="rangeLabel"
+      />
+    </template>
 
     <v-dialog v-model="dialog" max-width="640">
       <v-card>
@@ -430,6 +601,27 @@ onMounted(async () => {
           <v-spacer />
           <v-btn variant="text" @click="blockDialog = false">Close</v-btn>
           <v-btn color="primary" class="oc-cta" :loading="blockSaving" @click="addBlock">Add block</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="historyDialog" max-width="640">
+      <v-card>
+        <v-card-title>Trip history</v-card-title>
+        <v-card-text>
+          <v-progress-linear v-if="historyLoading" indeterminate color="primary" class="mb-4" />
+          <v-alert v-if="historyError" type="error" class="mb-4">{{ historyError }}</v-alert>
+          <p v-if="!historyLoading && !historyError && history.length === 0">No trips logged for this vehicle.</p>
+          <div v-for="log in history" :key="log.id" class="mb-3">
+            <div>{{ log.pickedUpAt }} – {{ log.returnedAt || "out" }}</div>
+            <div>Mileage {{ log.startMileage }} – {{ log.endMileage ?? "—" }}</div>
+            <div v-if="log.fuelAddedGallons != null">Fuel {{ log.fuelAddedGallons }} gal</div>
+            <div v-if="log.issuesReported">{{ log.issuesReported }}</div>
+          </div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="historyDialog = false">Close</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

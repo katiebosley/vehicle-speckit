@@ -36,7 +36,7 @@
 | Edit is allowed only while `status` is `pending`, and it does not change review fields or `requesterId`. | `400` `{ "message": "Only pending requests can be edited." }` |
 | Cancel is allowed for `pending`, and for `approved` when `departureAt` is still in the future. Other cases stay unchanged. | `400` `{ "message": "This request cannot be cancelled." }` |
 | Detail includes review notes and assignment summaries when those values exist. Assignment rows are not written here. | `GET /vehicle-t2/requests/:id` |
-| **My Requests** is in the menu for `requestor` only, at `/my-requests`. | `MenuBar.vue`, `router.js` |
+| **My Requests** is in the menu for `requestor` only, at `/my-requests`. List leads with schedule (departure–return), then purpose, area, stamped status; error alert includes Retry. | `MenuBar.vue`, `router.js`, `MyRequests.vue` |
 
 These files answer: *"What rules does the app enforce right now?"*  
 They do **not** authorize new scope — implement only from `features/feature-*.md`.
@@ -117,3 +117,17 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Capacity and vehicle-count shortfalls warn in the dialog and still save | `ReviewQueue.vue` | FR-013 |
 | Assignments lock after departure. Completing requires the return time to have passed and one trip log per vehicle | `review.controller.js` | FR-014, FR-015 |
 | Active destinations are listed to any signed-in user. Creating or editing one requires an area admin or admin. Names are unique ignoring case | `destination.controller.js` | FR-018 |
+
+## Calendar, home, and trip logs — Feature 6
+
+| Rule | Enforcement | Provenance |
+|------|-------------|------------|
+| Home at `/` shows the role dashboard from `GET /vehicle-t2/dashboard`. The screen does not add rows the API omitted | `Home.vue` | FR-007, FR-011 |
+| A requestor sees their pending requests and upcoming trips (as requester or driver) with `departureAt` at or after now, soonest first. Empty copy is "No pending requests." and "No upcoming trips." | `schedule.controller.js`, `Home.vue` | FR-008 |
+| An area admin sees pending requests and maintenance vehicles only for `getManagedAreaIds`. Empty copy is "No pending requests for your areas." and "No vehicles in maintenance." | `schedule.controller.js`, `Home.vue` | FR-009 |
+| An admin sees every pending request, the pending count, the maintenance count, and a Calendar link. Empty pending copy is "No pending requests." | `schedule.controller.js`, `Home.vue` | FR-010 |
+| Calendar at `/calendar` is `admin` and `area_admin` only. A requestor who opens it goes home. An area admin who filters to an unmanaged area gets `403` "You do not manage this area." Other callers see no events outside their scope | `router.js`, `schedule.controller.js`, `Calendar.vue` | FR-002, FR-003, FR-004 |
+| Availability returns vehicles whose status is `available` and whose assignments do not overlap `[departureAt, returnAt)`. `returnAt` must be after `departureAt` | `schedule.controller.js`, `AvailabilityPanel.vue` | FR-005, FR-006 |
+| Check-out and check-in are the assignment driver or an admin. A different driver gets `403`. An area admin outside the assignment's area gets `404` "Assignment not found." One trip log per assignment. Check-in sets the vehicle's `currentMileage` to `endMileage` | `tripLog.controller.js` | FR-012, FR-013, FR-014, FR-015, FR-018 |
+| Trip history is newest first for an admin, or for an area admin when the vehicle is in a managed area. Otherwise `404` "Vehicle not found." | `tripLog.controller.js`, `Fleet.vue` | FR-016, FR-017 |
+| This feature does not create requests or assignments. The only vehicle write is `currentMileage` on check-in | `tripLog.controller.js` | FR-021 |

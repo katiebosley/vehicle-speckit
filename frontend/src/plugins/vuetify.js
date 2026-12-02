@@ -1,6 +1,4 @@
 import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import { loadFonts } from "./webfontloader.js";
 
 loadFonts();
@@ -9,57 +7,99 @@ import "vuetify/styles";
 import "@mdi/font/css/materialdesignicons.css";
 
 /**
- * OC Academic Edition
- * Design tokens: .cursor/rules/ui-style-system.mdc
+ * OC Vehicle Scheduling — official OC brand palette
+ * Maroon shell, cream ground, silver surfaces, storm muted.
  * Hex values live here only — components use theme color names.
  */
-const ocAcademic = {
+const ocSchedule = {
   dark: false,
   colors: {
-    primary: "#801328",
-    "primary-container": "#FFDAD9",
+    primary: "#811429",
+    "primary-container": "#f0d5da",
     "on-primary": "#FFFFFF",
-    secondary: "#775656",
-    "secondary-container": "#FFDAD9",
+    "on-primary-container": "#48111c",
+    secondary: "#708e9a",
+    "secondary-container": "#d5dfe7",
     "on-secondary": "#FFFFFF",
-    surface: "#F9F9FF",
-    "surface-variant": "#E7E0E1",
-    "on-surface": "#1C1B1F",
-    background: "#FFFFFF",
-    "on-background": "#1C1B1F",
-    outline: "#857373",
+    "on-secondary-container": "#48111c",
+    surface: "#FFFFFF",
+    "surface-variant": "#e8eef2",
+    "on-surface": "#48111c",
+    "on-surface-variant": "#48111c",
+    background: "#f4ecd0",
+    "on-background": "#48111c",
+    outline: "#9aa8b0",
     error: "#B3261E",
     "on-error": "#FFFFFF",
-    success: "#2E7D32",
-    warning: "#E65100",
-    info: "#775656",
+    success: "#2E6B4F",
+    warning: "#C45C26",
+    info: "#708e9a",
   },
 };
 
 const vuetify = createVuetify({
-  components,
-  directives,
   theme: {
-    defaultTheme: "ocAcademic",
-    themes: { ocAcademic },
+    defaultTheme: "ocSchedule",
+    themes: { ocSchedule },
   },
   defaults: {
+    VApp: {
+      style: 'font-family: "Source Sans 3", "Segoe UI", sans-serif',
+    },
     VBtn: {
-      rounded: "lg",
+      rounded: "md",
+      elevation: 0,
+    },
+    VTable: {
+      density: "comfortable",
     },
     VCard: {
-      rounded: "lg",
+      rounded: "md",
       color: "surface",
+      elevation: 0,
+      border: true,
     },
     VTextField: {
       density: "comfortable",
-      rounded: "lg",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
+    },
+    VSelect: {
+      density: "comfortable",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
+    },
+    VTextarea: {
+      density: "comfortable",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
+    },
+    VCombobox: {
+      density: "comfortable",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
+    },
+    VDateInput: {
+      density: "comfortable",
+      variant: "outlined",
+      rounded: "md",
+      color: "primary",
     },
     VAlert: {
-      density: "compact",
+      density: "comfortable",
+      rounded: "md",
+      variant: "tonal",
     },
     VDialog: {
       scrim: true,
+    },
+    VChip: {
+      rounded: "md",
+      size: "small",
     },
   },
   icons: { defaultSet: "mdi" },

@@ -66,11 +66,23 @@ onMounted(async () => {
 </script>
 
 <template>
-  <v-container class="py-10">
+  <v-container class="py-12 oc-login">
     <v-row justify="center">
-      <v-col cols="12" md="6">
-        <v-card rounded="lg" elevation="2" class="pa-6 text-center">
-          <h1 class="text-h4 mb-6">OC Vehicle Scheduling</h1>
+      <v-col cols="12" sm="10" md="5" lg="4">
+        <v-card class="pa-8 oc-login-card" border>
+          <div class="oc-login-brand mb-6">
+            <img
+              src="/brand/oc-logo-maroon.png"
+              alt="Oklahoma Christian"
+              class="oc-login-logo"
+              width="120"
+              height="98"
+            />
+            <h1 class="text-h4 mt-4 mb-2">OC Vehicle Scheduling</h1>
+            <p class="text-body-2 text-medium-emphasis mb-0">
+              Sign in with your OC Google account to reserve fleet vehicles.
+            </p>
+          </div>
 
           <div ref="googleButton" class="d-flex justify-center" data-test="google-button" />
 
@@ -78,13 +90,31 @@ onMounted(async () => {
             v-if="loading"
             indeterminate
             color="primary"
-            class="mt-6"
+            class="mt-8"
             data-test="login-loading"
           />
 
-          <v-alert v-if="error" type="error" class="mt-6 text-left">{{ error }}</v-alert>
+          <v-alert v-if="error" type="error" class="mt-8">{{ error }}</v-alert>
         </v-card>
       </v-col>
     </v-row>
   </v-container>
 </template>
+
+<style scoped>
+.oc-login-brand {
+  text-align: center;
+}
+
+.oc-login-logo {
+  display: inline-block;
+  height: 88px;
+  width: auto;
+  max-width: 140px;
+  object-fit: contain;
+}
+
+.oc-login-card {
+  border-color: color-mix(in srgb, rgb(var(--v-theme-primary)) 18%, rgb(var(--v-theme-surface-variant))) !important;
+}
+</style>
