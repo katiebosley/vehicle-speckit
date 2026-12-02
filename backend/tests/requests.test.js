@@ -5,6 +5,7 @@
 import request from "supertest";
 import app from "../server.js";
 import db from "../app/models/index.js";
+import { syncTestDatabase } from "./helpers.js";
 
 const API = "/vehicle-t2";
 
@@ -68,8 +69,7 @@ async function clearRequests() {
 
 describe("Feature 4 — Making and Tracking Requests", () => {
   beforeAll(async () => {
-    await clearRequests();
-    await db.sequelize.sync({ alter: true });
+    await syncTestDatabase();
   });
 
   beforeEach(async () => {

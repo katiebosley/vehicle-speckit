@@ -8,4 +8,6 @@ export default {
   maxWorkers: 1,
   forceExit: true,
   verbose: true,
+  // Full-schema force sync against MySQL regularly exceeds Jest's 5s default.
+  testTimeout: 30000,
 };
