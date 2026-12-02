@@ -29,6 +29,14 @@ jobs:
           npm run build
           npm run bundle
 
+      - name: Ensure frontend deploy directory exists
+        uses: JimCronqvist/action-ssh@master
+        with:
+          hosts: "${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }}"
+          privateKey: ${{ secrets.SERVER_SSH_KEY }}
+          debug: false
+          command: mkdir -p "${{ secrets.FRONTEND_DEPLOY_TARGET }}"
+
       - name: Deploy to server
         uses: easingthemes/ssh-deploy@main
         with:
@@ -81,6 +89,14 @@ jobs:
 
       - name: Bundle deploy folder
         run: npm run bundle
+
+      - name: Ensure backend deploy directory exists
+        uses: JimCronqvist/action-ssh@master
+        with:
+          hosts: "${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }}"
+          privateKey: ${{ secrets.SERVER_SSH_KEY }}
+          debug: false
+          command: mkdir -p "${{ secrets.BACKEND_DEPLOY_TARGET }}"
 
       - name: Deploy to server
         uses: easingthemes/ssh-deploy@main
