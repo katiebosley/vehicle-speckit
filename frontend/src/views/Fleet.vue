@@ -1,5 +1,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
+import SortableTh from "../components/SortableTh.vue";
+import TablePager from "../components/TablePager.vue";
+import { useTablePage } from "../composables/useTablePage.js";
+import { useTableSort } from "../composables/useTableSort.js";
 import Utils from "../config/utils.js";
 import areaServices from "../services/areaServices.js";
 import vehicleServices from "../services/vehicleServices.js";
@@ -40,6 +44,27 @@ const types = ref([]);
 const loading = ref(false);
 const loadError = ref("");
 const filters = ref({ areaId: null, vehicleTypeId: null, status: null });
+
+const { sortedRows: sortedVehicles, toggleSort, isActive, sortIcon, ariaSort } = useTableSort(vehicles, {
+  getters: {
+    vehicle: (row) => row.displayName || "",
+    plate: (row) => row.licensePlate || "",
+    type: (row) => row.vehicleTypeName || "",
+    area: (row) => row.areaName || "",
+    seats: (row) => row.capacity ?? -1,
+    mileage: (row) => row.currentMileage ?? -1,
+    status: (row) => statusLabels[row.status] || row.status || "",
+  },
+});
+
+const {
+  page,
+  pageSize,
+  pageCount,
+  total,
+  pageRows: pagedVehicles,
+  rangeLabel,
+} = useTablePage(sortedVehicles);
 
 const dialog = ref(false);
 const editing = ref(null);
@@ -363,7 +388,7 @@ onMounted(async () => {
     <template v-else-if="!loading && vehicles.length > 0">
       <div class="d-md-none">
         <v-card
-          v-for="vehicle in vehicles"
+          v-for="vehicle in pagedVehicles"
           :key="vehicle.id"
           rounded="lg"
           class="pa-4 mb-3"
@@ -407,18 +432,67 @@ onMounted(async () => {
       <v-table>
         <thead>
           <tr>
-            <th>vehicle</th>
-            <th>plate</th>
-            <th>type</th>
-            <th>area</th>
-            <th>seats</th>
-            <th>mileage</th>
-            <th>status</th>
+            <SortableTh
+              label="Vehicle"
+              column="vehicle"
+              :active="isActive('vehicle')"
+              :icon="sortIcon('vehicle')"
+              :aria-sort="ariaSort('vehicle')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Plate"
+              column="plate"
+              :active="isActive('plate')"
+              :icon="sortIcon('plate')"
+              :aria-sort="ariaSort('plate')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Type"
+              column="type"
+              :active="isActive('type')"
+              :icon="sortIcon('type')"
+              :aria-sort="ariaSort('type')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Area"
+              column="area"
+              :active="isActive('area')"
+              :icon="sortIcon('area')"
+              :aria-sort="ariaSort('area')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Seats"
+              column="seats"
+              :active="isActive('seats')"
+              :icon="sortIcon('seats')"
+              :aria-sort="ariaSort('seats')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Mileage"
+              column="mileage"
+              :active="isActive('mileage')"
+              :icon="sortIcon('mileage')"
+              :aria-sort="ariaSort('mileage')"
+              @sort="toggleSort"
+            />
+            <SortableTh
+              label="Status"
+              column="status"
+              :active="isActive('status')"
+              :icon="sortIcon('status')"
+              :aria-sort="ariaSort('status')"
+              @sort="toggleSort"
+            />
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="vehicle in vehicles" :key="vehicle.id">
+          <tr v-for="vehicle in pagedVehicles" :key="vehicle.id">
             <td>{{ vehicle.displayName }}</td>
             <td>{{ vehicle.licensePlate }}</td>
             <td>{{ vehicle.vehicleTypeName }}</td>
@@ -455,6 +529,14 @@ onMounted(async () => {
         </tbody>
       </v-table>
       </div>
+
+      <TablePager
+        v-model:page="page"
+        :page-count="pageCount"
+        :total="total"
+        :page-size="pageSize"
+        :range-label="rangeLabel"
+      />
     </template>
 
     <v-dialog v-model="dialog" max-width="640">

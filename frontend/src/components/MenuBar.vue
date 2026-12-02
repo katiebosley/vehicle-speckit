@@ -23,7 +23,9 @@ const router = useRouter();
 const user = ref(Utils.getStore("user"));
 const drawer = ref(false);
 const useInlineNav = ref(
-  typeof window !== "undefined" ? window.matchMedia(`(min-width: ${INLINE_NAV_MIN_WIDTH}px)`).matches : true
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia(`(min-width: ${INLINE_NAV_MIN_WIDTH}px)`).matches
+    : true
 );
 
 let mediaQuery;
@@ -50,6 +52,9 @@ watch(() => route.fullPath, () => {
 
 onMounted(() => {
   window.addEventListener("user-changed", refreshUser);
+  if (typeof window.matchMedia !== "function") {
+    return;
+  }
   mediaQuery = window.matchMedia(`(min-width: ${INLINE_NAV_MIN_WIDTH}px)`);
   useInlineNav.value = mediaQuery.matches;
   mediaQuery.addEventListener("change", onViewportChange);

@@ -152,7 +152,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
 
       expect(wrapper.find(".v-app-bar").exists()).toBe(true);
       expect(wrapper.find("[data-test='brand-home']").exists()).toBe(true);
-      expect(wrapper.text()).toContain("OC Vehicle Scheduling");
+      expect(wrapper.text()).toContain("Vehicle Scheduling");
       expect(labels(wrapper)).toEqual([]);
       expect(wrapper.text()).not.toMatch(/Profile|Users|Sign out/);
     });

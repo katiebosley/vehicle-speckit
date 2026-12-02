@@ -1,6 +1,10 @@
 <script setup>
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import SortableTh from "../components/SortableTh.vue";
+import TablePager from "../components/TablePager.vue";
+import { useTablePage } from "../composables/useTablePage.js";
+import { useTableSort } from "../composables/useTableSort.js";
 import requestServices from "../services/requestServices.js";
 import { statusClass } from "../utils/statusClass.js";
 
@@ -8,6 +12,24 @@ const router = useRouter();
 const requests = ref([]);
 const loading = ref(false);
 const error = ref("");
+
+const { sortedRows: sortedRequests, toggleSort, isActive, sortIcon, ariaSort } = useTableSort(requests, {
+  getters: {
+    schedule: (row) => (row.departureAt ? new Date(row.departureAt) : null),
+    purpose: (row) => displayPurpose(row.purpose, row.status),
+    area: (row) => row.areaName || "",
+    status: (row) => row.status || "",
+  },
+});
+
+const {
+  page,
+  pageSize,
+  pageCount,
+  total,
+  pageRows: pagedRequests,
+  rangeLabel,
+} = useTablePage(sortedRequests);
 
 function parseDate(value) {
   if (!value) {
@@ -119,7 +141,7 @@ onMounted(load);
     <template v-else-if="requests.length > 0">
       <div class="d-md-none" data-test="requests-mobile">
         <router-link
-          v-for="row in requests"
+          v-for="row in pagedRequests"
           :key="row.id"
           data-test="request-row"
           class="oc-schedule-strip"
@@ -140,15 +162,43 @@ onMounted(load);
         <v-table>
           <thead>
             <tr>
-              <th>Schedule</th>
-              <th>Purpose</th>
-              <th>Area</th>
-              <th>Status</th>
+              <SortableTh
+                label="Schedule"
+                column="schedule"
+                :active="isActive('schedule')"
+                :icon="sortIcon('schedule')"
+                :aria-sort="ariaSort('schedule')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Purpose"
+                column="purpose"
+                :active="isActive('purpose')"
+                :icon="sortIcon('purpose')"
+                :aria-sort="ariaSort('purpose')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Area"
+                column="area"
+                :active="isActive('area')"
+                :icon="sortIcon('area')"
+                :aria-sort="ariaSort('area')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Status"
+                column="status"
+                :active="isActive('status')"
+                :icon="sortIcon('status')"
+                :aria-sort="ariaSort('status')"
+                @sort="toggleSort"
+              />
             </tr>
           </thead>
           <tbody>
             <tr
-              v-for="row in requests"
+              v-for="row in pagedRequests"
               :key="row.id"
               data-test="request-row"
               class="oc-schedule-row"
@@ -166,6 +216,14 @@ onMounted(load);
           </tbody>
         </v-table>
       </div>
+
+      <TablePager
+        v-model:page="page"
+        :page-count="pageCount"
+        :total="total"
+        :page-size="pageSize"
+        :range-label="rangeLabel"
+      />
     </template>
   </v-container>
 </template>
