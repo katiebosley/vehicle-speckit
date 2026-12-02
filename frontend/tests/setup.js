@@ -4,6 +4,21 @@ global.ResizeObserver = class ResizeObserver {
   disconnect() {}
 };
 
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  configurable: true,
+  value: (query) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }),
+});
+
 Object.defineProperty(global, "visualViewport", {
   value: {
     width: 1024,
