@@ -8,7 +8,8 @@ const formRef = ref(null);
 const profile = ref(null);
 const loading = ref(false);
 const saving = ref(false);
-const switchingRole = ref(false);
+const roleSaving = ref(false);
+const adminOn = ref(false);
 const error = ref("");
 const success = ref("");
 const form = reactive({ firstName: "", lastName: "", phone: "" });
@@ -27,7 +28,7 @@ function fillForm(data) {
   form.firstName = data.firstName;
   form.lastName = data.lastName;
   form.phone = data.phone ?? "";
-  testingRole.value = data.role;
+  adminOn.value = data.role === "admin";
 }
 
 onMounted(async () => {
@@ -73,29 +74,28 @@ async function save() {
   }
 }
 
-async function onRoleChange(role) {
-  if (!role || role === profile.value?.role) {
-    return;
-  }
-
-  switchingRole.value = true;
+async function setTestRole(isAdmin) {
+  const previous = adminOn.value;
+  adminOn.value = isAdmin;
+  roleSaving.value = true;
   error.value = "";
   success.value = "";
 
   try {
-    const res = await profileServices.updateTestingRole(role);
+    const res = await profileServices.updateTestRole({
+      role: isAdmin ? "admin" : "requestor",
+    });
     fillForm(res.data);
     Utils.setStore("user", {
       ...Utils.getStore("user"),
       role: res.data.role,
     });
     window.dispatchEvent(new CustomEvent("user-changed"));
-    success.value = `Role switched to ${ROLE_OPTIONS.find((option) => option.value === res.data.role)?.title ?? res.data.role} (testing).`;
   } catch (err) {
-    testingRole.value = profile.value?.role ?? "requestor";
-    error.value = err.response?.data?.message || "Could not switch role.";
+    adminOn.value = previous;
+    error.value = err.response?.data?.message || "Could not update role.";
   } finally {
-    switchingRole.value = false;
+    roleSaving.value = false;
   }
 }
 </script>
@@ -172,7 +172,7 @@ async function onRoleChange(role) {
           </v-col>
         </v-row>
 
-        <div class="d-flex flex-wrap align-center justify-space-between ga-4 mt-2">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-4">
           <v-btn
             type="submit"
             color="primary"
@@ -183,20 +183,15 @@ async function onRoleChange(role) {
           >
             Save
           </v-btn>
-
-          <v-select
-            v-model="testingRole"
-            label="Switch role (testing)"
-            :items="ROLE_OPTIONS"
-            item-title="title"
-            item-value="value"
-            density="comfortable"
+          <v-switch
+            :model-value="adminOn"
+            label="Admin"
+            color="primary"
             hide-details
-            style="max-width: 240px; min-width: 200px"
-            :loading="switchingRole"
-            :disabled="switchingRole"
-            data-test="testing-role"
-            @update:model-value="onRoleChange"
+            :loading="roleSaving"
+            :disabled="roleSaving"
+            data-test="admin-toggle"
+            @update:model-value="setTestRole"
           />
         </div>
       </v-form>
