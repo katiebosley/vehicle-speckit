@@ -105,7 +105,7 @@
 - **FR-006**: A user with `is_active` `false` MUST receive `403` with `{ "message": "Your account has been deactivated." }` on `POST /vehicle-t2/login`. `authenticate` MUST reject the session of an inactive user with `401`.
 - **FR-007**: `authenticate` MUST set `req.user = { id, role, email }` from the session's user. This feature MUST export `requireRole(...roles)` middleware from `backend/app/authorization/authorization.js`. It MUST run after `authenticate` and return `403` with `{ "message": "You do not have permission for this action." }` when `req.user.role` is not in `roles`.
 - **FR-008**: `role` MUST be one of `admin`, `area_admin`, `requestor`. Any other value on `PUT /vehicle-t2/users/:userId` MUST return `400` with `{ "message": "Role must be admin, area_admin, or requestor." }`.
-- **FR-009**: `MenuBar` MUST be mounted in `App.vue` and visible on every route, including `login`. It MUST show the signed-in user's name, **Profile** (all roles), **Users** (role `admin` only), and **Sign out** when a session exists. With no session it MUST show no nav items and no **Sign out**. Items MUST be filtered by `user.role` from the `localStorage` `user` payload.
+- **FR-009**: `MenuBar` MUST be mounted in `App.vue` and visible on every route, including `login`. It MUST show the product brand (logo + **OC Vehicle Scheduling**) as a control that navigates to `home` when clicked, and MUST keep the full brand title readable when the bar is displayed. When a session exists it MUST show role-filtered nav items including **Profile** (all roles) immediately after **Check availability**, the signed-in user's name as normal text that is clickable → `profile`, **Users** (role `admin` only) among role-filtered items, and **Sign out**. With no session it MUST show no nav items, no user name, no **Profile**, and no **Sign out**. Items MUST be filtered by `user.role` from the `localStorage` `user` payload.
 - **FR-010**: The Vue router MUST redirect to `login` for every route except `login` when there is no session, and MUST redirect a signed-in user away from `login` to `home`. A route marked with allowed roles (e.g. `users` → `admin`) MUST redirect a signed-in user whose role is not allowed to `home`.
 - **FR-011**: `GET /vehicle-t2/users` MUST require role `admin`. It MUST return all users ordered by `last_name`, then `first_name`. Optional query `search` MUST filter case-insensitively to users whose first name, last name, or email contains the trimmed search text.
 - **FR-012**: `PUT /vehicle-t2/users/:userId` MUST require role `admin` and MUST only change `role`, `isApprovedDriver`, `licenseExpiration`, and `isActive`. Any other fields in the body (name, email, phone, `googleId`) MUST be ignored. Unknown `userId` → `404` with `{ "message": "User with id=<id> not found." }`.
@@ -280,14 +280,15 @@ Each user owns their own profile. Only admins can see or change other users. Lat
 
 - Heading: **My Profile**
 - Editable: **First Name**, **Last Name** (required, **"Required"**), **Phone** (optional, max 20).
-- Read-only: **Email**, **Role**, **Approved driver**, **License expires**.
+- Read-only: **Email**, **Role**, **Approved driver**, **License expires** — visually muted/greyed so they read as non-editable while remaining `readonly` (not `disabled`).
 - Action: **Save** (`oc-cta`). On success, show a success `<v-alert>` and update the `localStorage` `user` name so `MenuBar` shows the new name.
 
 **App chrome**
 
 - Mount `MenuBar` in `App.vue` above `<v-main>`. Visible on every route.
-- No session: no nav items, no **Sign out**.
-- Session: user's name, **Profile** (all roles), **Users** (`admin`), **Sign out**.
+- Brand (logo + **OC Vehicle Scheduling**) always shown when the bar is visible; click navigates to `home`; title MUST remain fully readable (no ellipsis truncation of the product name).
+- No session: no nav items, no user name, no **Profile**, no **Sign out**.
+- Session: role-filtered nav items (e.g. **Users** for `admin`, **Profile** after **Check availability**); user name as normal clickable text → `profile`; **Sign out**.
 - **Sign out** calls `POST /vehicle-t2/logout`, calls `google.accounts.id.disableAutoSelect()`, clears `localStorage` `user`, and routes to `login`.
 - Later features add items by role (Feature 2 adds **Areas** for `admin` and **My Areas** for `area_admin`). They MUST NOT create a second `MenuBar`.
 
@@ -464,14 +465,29 @@ Team ERD (target model for all features): [`docs/erd/vehicle-scheduling-erd.png`
 
 - **Given** I am signed in as a user with role `requestor`
 - **When** I view the `MenuBar`
-- **Then** **Profile** and **Sign out** are shown
+- **Then** **Check availability**, **Profile**, and **Sign out** are shown
+- **And** the signed-in user name is shown as normal clickable text
 - **And** **Users** is not shown
 
 #### Scenario: Admin sees Users in the menu
 
 - **Given** I am signed in as a user with role `admin`
 - **When** I view the `MenuBar`
-- **Then** **Users**, **Profile**, and **Sign out** are shown
+- **Then** **Users**, **Check availability**, **Profile**, and **Sign out** are shown
+- **And** the signed-in user name is shown as normal clickable text
+
+#### Scenario: Brand returns to home
+
+- **Given** I am signed in as a user with role `requestor`
+- **And** I am on the profile page
+- **When** I click the **OC Vehicle Scheduling** brand in the `MenuBar`
+- **Then** I am navigated to the home page
+
+#### Scenario: User opens profile from their name
+
+- **Given** I am signed in as a user with role `requestor`
+- **When** I click my name in the `MenuBar`
+- **Then** the profile view is displayed
 
 #### Scenario: Requestor navigates to an admin-only route
 
@@ -689,6 +705,8 @@ Each scenario above must map to at least one automated test.
 | US-1.4 | MenuBar is visible on the login page without nav items   | `frontend/tests/MenuBar.test.js`                                      | `MenuBar is visible on the login page without nav items`   |
 | US-1.4 | Requestor does not see admin-only menu items             | `frontend/tests/MenuBar.test.js`                                      | `Requestor does not see admin-only menu items`             |
 | US-1.4 | Admin sees Users in the menu                             | `frontend/tests/MenuBar.test.js`                                      | `Admin sees Users in the menu`                             |
+| US-1.4 | Brand returns to home                                    | `frontend/tests/MenuBar.test.js`                                      | `Brand returns to home`                                    |
+| US-1.4 | User opens profile from their name                       | `frontend/tests/MenuBar.test.js`                                      | `User opens profile from their name`                       |
 | US-1.4 | Requestor navigates to an admin-only route               | `frontend/tests/router.test.js`                                       | `Requestor navigates to an admin-only route`               |
 | US-1.4 | Requestor cannot call an admin-only API                  | `backend/tests/users.test.js`                                         | `Requestor cannot call an admin-only API`                  |
 | US-1.4 | Area admin cannot call an admin-only API                 | `backend/tests/users.test.js`                                         | `Area admin cannot call an admin-only API`                 |

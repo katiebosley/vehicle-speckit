@@ -1,7 +1,9 @@
 import db from "../models/index.js";
+import { ROLES } from "../models/user.model.js";
 import logger from "../config/logger.js";
 
 const User = db.user;
+const AreaAdmin = db.areaAdmin;
 
 const exports = {};
 
@@ -55,6 +57,30 @@ exports.updateMe = async (req, res) => {
   } catch (err) {
     logger.error(`profile.updateMe failed: ${err.message}`);
     return res.status(500).send({ message: "Could not update profile." });
+  }
+};
+
+/** Testing-only: switch the signed-in user's role without going through Users admin. */
+exports.updateTestingRole = async (req, res) => {
+  const { role } = req.body ?? {};
+
+  if (!ROLES.includes(role)) {
+    return res.status(400).send({ message: "Role must be admin, area_admin, or requestor." });
+  }
+
+  try {
+    const user = await User.findByPk(req.user.id);
+    const previousRole = user.role;
+    await user.update({ role });
+
+    if (previousRole === "area_admin" && role !== "area_admin") {
+      await AreaAdmin.destroy({ where: { userId: user.id } });
+    }
+
+    return res.send(user);
+  } catch (err) {
+    logger.error(`profile.updateTestingRole failed: ${err.message}`);
+    return res.status(500).send({ message: "Could not update role." });
   }
 };
 

@@ -113,6 +113,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       }));
 
       await wrapper.find("[data-test='user-search'] input").setValue("SMI");
+      await new Promise((resolve) => setTimeout(resolve, 350));
       await flushPromises();
 
       expect(userServices.getUsers).toHaveBeenLastCalledWith("SMI");
@@ -125,6 +126,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       userServices.getUsers.mockResolvedValue({ data: [] });
 
       await wrapper.find("[data-test='user-search'] input").setValue("zzzz");
+      await new Promise((resolve) => setTimeout(resolve, 350));
       await flushPromises();
 
       expect(wrapper.find("[data-test='users-empty']").text()).toBe("No users match your search.");

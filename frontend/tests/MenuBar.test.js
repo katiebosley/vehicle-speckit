@@ -30,6 +30,8 @@ async function mountMenuBar(path = "/") {
       { path: "/vehicle-types", name: "vehicle-types", component: Blank },
       { path: "/fleet", name: "fleet", component: Blank },
       { path: "/review", name: "review", component: Blank },
+      { path: "/calendar", name: "calendar", component: Blank },
+      { path: "/availability", name: "availability", component: Blank },
       { path: "/my-requests", name: "my-requests", component: Blank },
     ],
   });
@@ -44,11 +46,20 @@ async function mountMenuBar(path = "/") {
   return { wrapper, router };
 }
 
-const labels = (wrapper) =>
-  wrapper.findAll(".v-app-bar .v-btn").map((button) => button.text().trim());
+const navButtons = (wrapper) =>
+  wrapper
+    .findAll(".v-app-bar .v-btn")
+    .filter(
+      (button) =>
+        button.attributes("data-test") !== "nav-menu" &&
+        button.attributes("data-test") !== "brand-home" &&
+        button.text().trim()
+    );
+
+const labels = (wrapper) => navButtons(wrapper).map((button) => button.text().trim());
 
 const clickButton = async (wrapper, label) => {
-  const button = wrapper.findAll(".v-app-bar .v-btn").find((b) => b.text().trim() === label);
+  const button = navButtons(wrapper).find((b) => b.text().trim() === label);
   await button.trigger("click");
   await flushPromises();
 };
@@ -67,6 +78,16 @@ function signInAs(role, overrides = {}) {
 beforeEach(() => {
   localStorage.clear();
   window.google = { accounts: { id: { disableAutoSelect: vi.fn() } } };
+  // Wide viewport so inline nav (name + Sign out) is used in tests
+  window.matchMedia = vi.fn().mockImplementation((query) => ({
+    matches: true,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
 });
 
 afterEach(() => {
@@ -130,6 +151,8 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       const { wrapper } = await mountMenuBar("/login");
 
       expect(wrapper.find(".v-app-bar").exists()).toBe(true);
+      expect(wrapper.find("[data-test='brand-home']").exists()).toBe(true);
+      expect(wrapper.text()).toContain("OC Vehicle Scheduling");
       expect(labels(wrapper)).toEqual([]);
       expect(wrapper.text()).not.toMatch(/Profile|Users|Sign out/);
     });
@@ -138,8 +161,14 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       signInAs("requestor");
       const { wrapper } = await mountMenuBar("/");
 
-      expect(labels(wrapper)).toEqual(["My Requests", "Profile", "Sign out"]);
+      expect(labels(wrapper)).toEqual([
+        "My Requests",
+        "Check availability",
+        "Profile",
+        "Sign out",
+      ]);
       expect(wrapper.find("[data-test='user-name']").text()).toBe("Jane Doe");
+      expect(wrapper.find("[data-test='profile-link']").exists()).toBe(true);
     });
 
     it("area admin does not see Users either", async () => {
@@ -153,7 +182,37 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       signInAs("admin");
       const { wrapper } = await mountMenuBar("/");
 
-      expect(labels(wrapper)).toEqual(["Users", "Profile", "Vehicle Types", "Fleet", "Review", "Sign out"]);
+      expect(labels(wrapper)).toEqual([
+        "Users",
+        "Vehicle Types",
+        "Fleet",
+        "Review",
+        "Calendar",
+        "Check availability",
+        "Profile",
+        "Sign out",
+      ]);
+      expect(wrapper.find("[data-test='user-name']").text()).toBe("Jane Doe");
+    });
+
+    it("Brand returns to home", async () => {
+      signInAs("requestor");
+      const { wrapper, router } = await mountMenuBar("/profile");
+
+      await wrapper.find("[data-test='brand-home']").trigger("click");
+      await flushPromises();
+
+      expect(router.currentRoute.value.name).toBe("home");
+    });
+
+    it("User opens profile from their name", async () => {
+      signInAs("requestor");
+      const { wrapper, router } = await mountMenuBar("/");
+
+      await wrapper.find("[data-test='user-name']").trigger("click");
+      await flushPromises();
+
+      expect(router.currentRoute.value.name).toBe("profile");
     });
   });
 

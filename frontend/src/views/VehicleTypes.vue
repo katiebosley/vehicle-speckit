@@ -111,7 +111,7 @@ onMounted(load);
 
 <template>
   <v-container class="py-8">
-    <div class="d-flex align-center justify-space-between mb-4">
+    <div class="oc-page-header">
       <h1 class="text-h4">Vehicle Types</h1>
       <v-btn color="primary" class="oc-cta" @click="openCreate">+ New type</v-btn>
     </div>
@@ -123,36 +123,74 @@ onMounted(load);
       No vehicle types yet. Create your first type.
     </p>
 
-    <v-table v-else-if="!loading && types.length > 0">
-      <thead>
-        <tr>
-          <th>name</th>
-          <th>description</th>
-          <th>default capacity</th>
-          <th>status</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="type in types" :key="type.id">
-          <td>{{ type.name }}</td>
-          <td>{{ type.description }}</td>
-          <td>{{ type.defaultPassengerCapacity ?? "—" }}</td>
-          <td>{{ type.isActive ? "Active" : "Inactive" }}</td>
-          <td>
+    <template v-else-if="!loading && types.length > 0">
+      <div class="d-md-none">
+        <v-card
+          v-for="type in types"
+          :key="type.id"
+          rounded="lg"
+          class="pa-4 mb-3"
+          elevation="1"
+        >
+          <div class="d-flex justify-space-between align-start ga-3">
+            <div>
+              <div class="text-subtitle-1 font-weight-medium">{{ type.name }}</div>
+              <div class="text-body-2">{{ type.description || "—" }}</div>
+              <div class="text-body-2 mt-2">
+                Capacity {{ type.defaultPassengerCapacity ?? "—" }} ·
+                {{ type.isActive ? "Active" : "Inactive" }}
+              </div>
+            </div>
             <v-btn
               icon
-              size="small"
+              class="oc-row-action"
               aria-label="Edit type"
               variant="text"
               @click="openEdit(type)"
             >
               <v-icon>mdi-pencil</v-icon>
             </v-btn>
-          </td>
-        </tr>
-      </tbody>
-    </v-table>
+          </div>
+        </v-card>
+      </div>
+
+      <div class="d-none d-md-block oc-schedule-table">
+        <v-table>
+          <thead>
+            <tr>
+              <th>name</th>
+              <th>description</th>
+              <th>default capacity</th>
+              <th>status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="type in types" :key="type.id">
+              <td>{{ type.name }}</td>
+              <td>{{ type.description }}</td>
+              <td>{{ type.defaultPassengerCapacity ?? "—" }}</td>
+              <td>
+                <span :class="type.isActive ? 'oc-status oc-status--approved' : 'oc-status oc-status--inactive'">
+                  {{ type.isActive ? "Active" : "Inactive" }}
+                </span>
+              </td>
+              <td>
+                <v-btn
+                  icon
+                  class="oc-row-action"
+                  aria-label="Edit type"
+                  variant="text"
+                  @click="openEdit(type)"
+                >
+                  <v-icon>mdi-pencil</v-icon>
+                </v-btn>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+      </div>
+    </template>
 
     <v-dialog v-model="dialog" max-width="520">
       <v-card>

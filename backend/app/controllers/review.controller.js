@@ -27,6 +27,18 @@ function personName(user) {
   return user ? `${user.firstName} ${user.lastName}`.trim() : null;
 }
 
+/** Feature 3 FR-013: optional name, else "year make model". */
+function displayNameOf(vehicle) {
+  if (!vehicle) {
+    return null;
+  }
+  const name = typeof vehicle.name === "string" ? vehicle.name.trim() : "";
+  if (name) {
+    return name;
+  }
+  return `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+}
+
 function utcDate(value) {
   return new Date(value).toISOString().slice(0, 10);
 }
@@ -77,7 +89,7 @@ function presentAssignment(assignment) {
     id: assignment.id,
     request_id: assignment.requestId,
     vehicle_id: assignment.vehicleId,
-    vehicle_name: vehicle?.name || null,
+    vehicle_name: displayNameOf(vehicle),
     license_plate: vehicle?.licensePlate || null,
     capacity: vehicle?.capacity ?? null,
     driver_id: assignment.driverId ?? null,
@@ -260,7 +272,8 @@ controller.availableVehicles = async (req, res) => {
     return res.send(
       available.map((vehicle) => ({
         id: vehicle.id,
-        name: vehicle.name,
+        name: displayNameOf(vehicle),
+        displayName: displayNameOf(vehicle),
         capacity: vehicle.capacity,
         license_plate: vehicle.licensePlate,
         vehicle_type_id: vehicle.vehicleTypeId,

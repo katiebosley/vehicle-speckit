@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 
 vi.mock("../src/services/profileServices.js", () => ({
-  default: { getProfile: vi.fn(), updateProfile: vi.fn() },
+  default: { getProfile: vi.fn(), updateProfile: vi.fn(), updateTestingRole: vi.fn() },
 }));
 
 import profileServices from "../src/services/profileServices.js";
@@ -69,6 +69,26 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       expect(input(wrapper, "email").attributes("readonly")).toBeDefined();
       expect(input(wrapper, "role").attributes("readonly")).toBeDefined();
       expect(input(wrapper, "first-name").attributes("readonly")).toBeUndefined();
+      expect(wrapper.find("[data-test='testing-role']").exists()).toBe(true);
+    });
+
+    it("switches role for testing", async () => {
+      const wrapper = await mountProfile();
+      profileServices.updateTestingRole.mockResolvedValue({
+        data: { ...PROFILE, role: "admin" },
+      });
+      const userChanged = vi.fn();
+      window.addEventListener("user-changed", userChanged);
+
+      await wrapper.findComponent({ name: "VSelect" }).vm.$emit("update:modelValue", "admin");
+      await flushPromises();
+
+      window.removeEventListener("user-changed", userChanged);
+      expect(profileServices.updateTestingRole).toHaveBeenCalledWith("admin");
+      expect(Utils.getStore("user").role).toBe("admin");
+      expect(userChanged).toHaveBeenCalled();
+      expect(wrapper.find(".v-alert").text()).toContain("Role switched to Admin");
+      expect(input(wrapper, "role").element.value).toBe("Admin");
     });
 
     it("User updates their name and phone", async () => {
