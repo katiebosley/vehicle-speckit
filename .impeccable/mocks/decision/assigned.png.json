@@ -1,4 +1,0 @@
-{
-  "prompt": "Desktop web app screen for OC Vehicle Scheduling, edge to edge, no browser chrome. Product is an internal university fleet reservation tool. Top navigation bar in deep slate-blue (#2F5D8A) with white product name OC Vehicle Scheduling and links My Requests, Profile, Check availability, user Jane Doe, Sign out. Page ground soft cool gray (#F4F6F8). Main area: heading My Requests in dark ink (#1A2332), primary button New Request in slate-blue. Below: a clean data table with hairline column rules like a registrar schedule grid — columns Purpose, Area, Departure, Status. Three realistic rows with Pending, Approved, Cancelled status chips. Tabular numerals. Signature: each row reads as a timed schedule block with status as a fixed period marker. Professional, modern, calm, daylight office.",
-  "approved": true
-}
