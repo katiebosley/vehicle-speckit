@@ -184,7 +184,17 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       signInAs("admin");
       const { wrapper } = await mountMenuBar("/");
 
-      expect(labels(wrapper)).toEqual(["Users", "Areas", "Profile", "Vehicle Types", "Fleet", "Review", "Sign out"]);
+      expect(labels(wrapper)).toEqual([
+        "Users",
+        "Areas",
+        "Vehicle Types",
+        "Fleet",
+        "Review",
+        "Calendar",
+        "Check availability",
+        "Profile",
+        "Sign out",
+      ]);
     });
   });
 

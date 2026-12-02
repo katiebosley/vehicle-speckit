@@ -470,26 +470,6 @@ async function seedAssignmentsAndTripLogs(usersByEmail, requestsByPurpose) {
   }
 }
 
-/**
- * Full demo seed: users, areas, area admins, fleet, destinations,
- * unavailability, sample requests, assignments, and a completed trip log.
- */
-export async function seed() {
-  const usersByEmail = await seedUsers();
-  const areasByName = await seedAreas();
-  await seedAreaAdmins(usersByEmail, areasByName);
-  const typesByName = await seedFleet();
-  const destinationsByName = await seedDestinations();
-  await seedUnavailability(usersByEmail);
-  const requestsByPurpose = await seedRequests(
-    usersByEmail,
-    areasByName,
-    typesByName,
-    destinationsByName
-  );
-  await seedAssignmentsAndTripLogs(usersByEmail, requestsByPurpose ?? new Map());
-}
-
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isDirectRun) {

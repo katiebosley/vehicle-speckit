@@ -68,7 +68,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       const { user, auth } = await signInAs("requestor");
 
       const res = await request(app)
-        .put(`${API}/profile/testing-role`)
+        .put(`${API}/profile/test-role`)
         .set(auth)
         .send({ role: "admin" });
 
