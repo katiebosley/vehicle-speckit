@@ -1,5 +1,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
+import SortableTh from "../components/SortableTh.vue";
+import TablePager from "../components/TablePager.vue";
+import { useTablePage } from "../composables/useTablePage.js";
+import { useTableSort } from "../composables/useTableSort.js";
 import destinationServices from "../services/destinationServices.js";
 import reviewServices from "../services/reviewServices.js";
 
@@ -16,6 +20,57 @@ const requests = ref([]);
 const destinations = ref([]);
 const loading = ref(false);
 const error = ref("");
+
+const {
+  sortedRows: sortedRequests,
+  toggleSort: toggleRequestSort,
+  isActive: isRequestSortActive,
+  sortIcon: requestSortIcon,
+  ariaSort: requestAriaSort,
+} = useTableSort(requests, {
+  getters: {
+    departure: (row) => (row.departure_at ? new Date(row.departure_at) : null),
+    return: (row) => (row.return_at ? new Date(row.return_at) : null),
+    area: (row) => row.area_name || "",
+    requestor: (row) => row.requester_name || "",
+    destination: (row) => row.destination_name || "",
+    purpose: (row) => row.purpose || "",
+    vehicleType: (row) => `${row.vehicle_type_name || ""} ${row.vehicles_needed ?? ""}`,
+    passengers: (row) => row.passenger_count ?? -1,
+    vehicles: (row) => (row.assignments || []).map((item) => item.vehicle_name).join(", "),
+  },
+});
+
+const {
+  sortedRows: sortedDestinations,
+  toggleSort: toggleDestinationSort,
+  isActive: isDestinationSortActive,
+  sortIcon: destinationSortIcon,
+  ariaSort: destinationAriaSort,
+} = useTableSort(destinations, {
+  getters: {
+    name: (row) => row.name || "",
+    active: (row) => Boolean(row.is_active),
+  },
+});
+
+const {
+  page: requestPage,
+  pageSize: requestPageSize,
+  pageCount: requestPageCount,
+  total: requestTotal,
+  pageRows: pagedRequests,
+  rangeLabel: requestRangeLabel,
+} = useTablePage(sortedRequests);
+
+const {
+  page: destinationPage,
+  pageSize: destinationPageSize,
+  pageCount: destinationPageCount,
+  total: destinationTotal,
+  pageRows: pagedDestinations,
+  rangeLabel: destinationRangeLabel,
+} = useTablePage(sortedDestinations);
 
 const dialog = ref("");
 const activeRequest = ref(null);
@@ -504,7 +559,7 @@ async function submitDestination() {
     <template v-if="tab !== 'destinations' && requests.length">
       <div class="d-md-none">
         <v-card
-          v-for="request in requests"
+          v-for="request in pagedRequests"
           :key="request.id"
           rounded="lg"
           class="pa-4 mb-3"
@@ -596,20 +651,84 @@ async function submitDestination() {
       <v-table>
         <thead>
           <tr>
-            <th>Departure</th>
-            <th>Return</th>
-            <th>Area</th>
-            <th>Requestor</th>
-            <th>Destination</th>
-            <th>Purpose</th>
-            <th>Vehicle type</th>
-            <th>Passengers</th>
-            <th v-if="showVehicles">Vehicles</th>
+            <SortableTh
+              label="Departure"
+              column="departure"
+              :active="isRequestSortActive('departure')"
+              :icon="requestSortIcon('departure')"
+              :aria-sort="requestAriaSort('departure')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Return"
+              column="return"
+              :active="isRequestSortActive('return')"
+              :icon="requestSortIcon('return')"
+              :aria-sort="requestAriaSort('return')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Area"
+              column="area"
+              :active="isRequestSortActive('area')"
+              :icon="requestSortIcon('area')"
+              :aria-sort="requestAriaSort('area')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Requestor"
+              column="requestor"
+              :active="isRequestSortActive('requestor')"
+              :icon="requestSortIcon('requestor')"
+              :aria-sort="requestAriaSort('requestor')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Destination"
+              column="destination"
+              :active="isRequestSortActive('destination')"
+              :icon="requestSortIcon('destination')"
+              :aria-sort="requestAriaSort('destination')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Purpose"
+              column="purpose"
+              :active="isRequestSortActive('purpose')"
+              :icon="requestSortIcon('purpose')"
+              :aria-sort="requestAriaSort('purpose')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Vehicle type"
+              column="vehicleType"
+              :active="isRequestSortActive('vehicleType')"
+              :icon="requestSortIcon('vehicleType')"
+              :aria-sort="requestAriaSort('vehicleType')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              label="Passengers"
+              column="passengers"
+              :active="isRequestSortActive('passengers')"
+              :icon="requestSortIcon('passengers')"
+              :aria-sort="requestAriaSort('passengers')"
+              @sort="toggleRequestSort"
+            />
+            <SortableTh
+              v-if="showVehicles"
+              label="Vehicles"
+              column="vehicles"
+              :active="isRequestSortActive('vehicles')"
+              :icon="requestSortIcon('vehicles')"
+              :aria-sort="requestAriaSort('vehicles')"
+              @sort="toggleRequestSort"
+            />
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="request in requests" :key="request.id">
+          <tr v-for="request in pagedRequests" :key="request.id">
             <td>{{ when(request.departure_at) }}</td>
             <td>{{ when(request.return_at) }}</td>
             <td>{{ request.area_name }}</td>
@@ -690,13 +809,21 @@ async function submitDestination() {
         </tbody>
       </v-table>
       </div>
+
+      <TablePager
+        v-model:page="requestPage"
+        :page-count="requestPageCount"
+        :total="requestTotal"
+        :page-size="requestPageSize"
+        :range-label="requestRangeLabel"
+      />
     </template>
 
     <div v-if="tab === 'destinations'">
       <v-btn color="primary" class="oc-cta mb-4" @click="openDestination">+ New destination</v-btn>
       <div v-if="destinations.length" class="d-md-none">
         <v-card
-          v-for="destination in destinations"
+          v-for="destination in pagedDestinations"
           :key="destination.id"
           rounded="lg"
           class="pa-4 mb-3"
@@ -719,16 +846,31 @@ async function submitDestination() {
           </div>
         </v-card>
       </div>
-      <v-table v-if="destinations.length" class="d-none d-md-table">
+      <div v-if="destinations.length" class="d-none d-md-block oc-schedule-table">
+      <v-table>
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Active</th>
+            <SortableTh
+              label="Name"
+              column="name"
+              :active="isDestinationSortActive('name')"
+              :icon="destinationSortIcon('name')"
+              :aria-sort="destinationAriaSort('name')"
+              @sort="toggleDestinationSort"
+            />
+            <SortableTh
+              label="Active"
+              column="active"
+              :active="isDestinationSortActive('active')"
+              :icon="destinationSortIcon('active')"
+              :aria-sort="destinationAriaSort('active')"
+              @sort="toggleDestinationSort"
+            />
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="destination in destinations" :key="destination.id">
+          <tr v-for="destination in pagedDestinations" :key="destination.id">
             <td>{{ destination.name }}</td>
             <td>{{ destination.is_active ? "Yes" : "No" }}</td>
             <td>
@@ -745,6 +887,16 @@ async function submitDestination() {
           </tr>
         </tbody>
       </v-table>
+      </div>
+
+      <TablePager
+        v-if="destinations.length"
+        v-model:page="destinationPage"
+        :page-count="destinationPageCount"
+        :total="destinationTotal"
+        :page-size="destinationPageSize"
+        :range-label="destinationRangeLabel"
+      />
     </div>
 
     <v-dialog v-if="dialog === 'approve'" model-value max-width="720" @update:model-value="onDialog">

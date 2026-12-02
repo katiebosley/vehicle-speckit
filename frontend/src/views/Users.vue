@@ -3,6 +3,10 @@ import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import Utils from "../config/utils.js";
 import userServices from "../services/userServices.js";
 import EditUserDialog from "../components/EditUserDialog.vue";
+import SortableTh from "../components/SortableTh.vue";
+import TablePager from "../components/TablePager.vue";
+import { useTablePage } from "../composables/useTablePage.js";
+import { useTableSort } from "../composables/useTableSort.js";
 import { roleLabel } from "../utils/roles.js";
 import { statusClass } from "../utils/statusClass.js";
 
@@ -16,6 +20,26 @@ const error = ref("");
 const search = ref("");
 const dialogOpen = ref(false);
 const editingUser = ref(null);
+
+const { sortedRows: sortedUsers, toggleSort, isActive, sortIcon, ariaSort } = useTableSort(users, {
+  getters: {
+    name: (user) => `${user.lastName || ""}, ${user.firstName || ""}`,
+    email: (user) => user.email || "",
+    role: (user) => roleLabel(user.role),
+    approvedDriver: (user) => Boolean(user.isApprovedDriver),
+    licenseExpires: (user) => user.licenseExpiration || "",
+    status: (user) => (user.isActive ? "Active" : "Inactive"),
+  },
+});
+
+const {
+  page,
+  pageSize,
+  pageCount,
+  total,
+  pageRows: pagedUsers,
+  rangeLabel,
+} = useTablePage(sortedUsers);
 
 let latestRequest = 0;
 let searchTimer = null;
@@ -80,7 +104,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
     <template v-else-if="users.length > 0">
       <div class="d-md-none" data-test="users-mobile">
         <v-card
-          v-for="user in users"
+          v-for="user in pagedUsers"
           :key="`mobile-${user.id}`"
           rounded="lg"
           class="pa-4 mb-3"
@@ -119,17 +143,59 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
         <v-table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Approved driver</th>
-              <th>License expires</th>
-              <th>Status</th>
+              <SortableTh
+                label="Name"
+                column="name"
+                :active="isActive('name')"
+                :icon="sortIcon('name')"
+                :aria-sort="ariaSort('name')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Email"
+                column="email"
+                :active="isActive('email')"
+                :icon="sortIcon('email')"
+                :aria-sort="ariaSort('email')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Role"
+                column="role"
+                :active="isActive('role')"
+                :icon="sortIcon('role')"
+                :aria-sort="ariaSort('role')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Approved driver"
+                column="approvedDriver"
+                :active="isActive('approvedDriver')"
+                :icon="sortIcon('approvedDriver')"
+                :aria-sort="ariaSort('approvedDriver')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="License expires"
+                column="licenseExpires"
+                :active="isActive('licenseExpires')"
+                :icon="sortIcon('licenseExpires')"
+                :aria-sort="ariaSort('licenseExpires')"
+                @sort="toggleSort"
+              />
+              <SortableTh
+                label="Status"
+                column="status"
+                :active="isActive('status')"
+                :icon="sortIcon('status')"
+                :aria-sort="ariaSort('status')"
+                @sort="toggleSort"
+              />
               <th />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="user in users" :key="user.id" data-test="user-row">
+            <tr v-for="user in pagedUsers" :key="user.id" data-test="user-row">
               <td>{{ user.lastName }}, {{ user.firstName }}</td>
               <td>{{ user.email }}</td>
               <td>{{ roleLabel(user.role) }}</td>
@@ -153,6 +219,14 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
           </tbody>
         </v-table>
       </div>
+
+      <TablePager
+        v-model:page="page"
+        :page-count="pageCount"
+        :total="total"
+        :page-size="pageSize"
+        :range-label="rangeLabel"
+      />
     </template>
 
     <EditUserDialog
