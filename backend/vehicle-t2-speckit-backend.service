@@ -5,9 +5,9 @@ After=network.target
 [Service]
 Type=simple
 User=ubuntu
-WorkingDirectory=/home/ubuntu/nodeapps/2026/project4/t2 
+WorkingDirectory=/home/ubuntu/nodeapps/2026/project4/t2
 Environment=PORT=3022
-ExecStart= /usr/local/bin/node server.js
+ExecStart=/usr/local/bin/node server.js
 Restart=on-failure
 
 [Install]
