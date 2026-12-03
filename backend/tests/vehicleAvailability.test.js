@@ -3,7 +3,7 @@
  * Spec: features/feature-5-vehicle-management.md
  */
 import db from "../app/models/index.js";
-import { checkVehicleAvailability } from "../services/vehicleAvailability.js";
+import { checkVehicleAvailability } from "../app/services/vehicleAvailability.js";
 import { seedFleet } from "../scripts/seed.mjs";
 import { createUser, syncTestDatabase } from "./helpers.js";
 
