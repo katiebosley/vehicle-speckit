@@ -13,6 +13,11 @@ const NAV_ITEMS = [
   { title: "Fleet", name: "fleet", roles: ["admin", "area_admin"] },
   { title: "Review", name: "review", roles: ["area_admin", "admin"] },
   { title: "Calendar", name: "calendar", roles: ["admin", "area_admin"] },
+  {
+    title: "Maintenance requests",
+    name: "maintenance-requests",
+    roles: ["admin", "area_admin", "requestor", "maintenance"],
+  },
   { title: "Check availability", name: "availability" },
   { title: "Profile", name: "profile" },
 ];

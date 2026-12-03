@@ -5,10 +5,10 @@ export function statusClass(status) {
     .toLowerCase()
     .replace(/\s+/g, "_");
 
-  if (["pending", "submitted"].includes(value)) {
+  if (["pending", "submitted", "open", "in_progress"].includes(value)) {
     return "oc-status oc-status--pending";
   }
-  if (["approved", "active", "completed", "available", "yes"].includes(value)) {
+  if (["approved", "active", "completed", "available", "resolved", "yes"].includes(value)) {
     return "oc-status oc-status--approved";
   }
   if (["denied", "cancelled", "canceled", "retired", "inactive", "maintenance", "no"].includes(value)) {

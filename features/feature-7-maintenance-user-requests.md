@@ -2,7 +2,7 @@
 
 **Feature ID:** 7
 **Branch pattern:** `feature-7-maintenance-user-requests`
-**Status:** Draft
+**Status:** Ready
 **Created:** 2026-12-02
 **Input:** A new `maintenance` role receives detailed vehicle trouble tickets from every other role. Submitting a ticket marks the vehicle `maintenance`; resolving it returns the vehicle to `available`. Maintenance users may only change vehicle status (`available` ↔ `maintenance`); admins share that status power. Distinct from Feature 4 trip reservation requests.
 **Depends on:** [Feature 1 — Sign-in, Roles & User Management](./feature-1-google-auth-user-management.md), [Feature 2 — Areas, Area Admins & Deployment](./feature-2-areas-area-admins-deploy.md), [Feature 3 — Fleet Management](./feature-3-fleet-management.md)
@@ -661,15 +661,15 @@ Do not conflate maintenance_requests with Feature 4 trip requests.
 
 ## Definition of Done
 
-*   [ ] Backend and frontend implemented per this spec (**FR-001**–**FR-024** satisfied)
-*   [ ] **Success Criteria (SC-001**–**SC-005)** met
-*   [ ] All mapped tests pass (`npm test`)
-*   [ ] Test Coverage Map complete
-*   [ ] `features/reference/data-model.md` updated (`maintenance_requests`, `users.role` ENUM)
-*   [ ] `features/reference/api.md` updated (maintenance-request routes + vehicle status endpoint + Fleet PUT status rule)
-*   [ ] `features/reference/behavior.md` updated (maintenance role, ticket ↔ vehicle status sync, who may set available/maintenance)
-*   [ ] Feature catalog lists Feature 7
-*   [ ] Product implementation only after Features 1–3 exist on `dev`
+*   [x] Backend and frontend implemented per this spec (**FR-001**–**FR-024** satisfied)
+*   [x] **Success Criteria (SC-001**–**SC-005)** met
+*   [x] All mapped tests pass (`npm test`)
+*   [x] Test Coverage Map complete
+*   [x] `features/reference/data-model.md` updated (`maintenance_requests`, `users.role` ENUM)
+*   [x] `features/reference/api.md` updated (maintenance-request routes + vehicle status endpoint + Fleet PUT status rule)
+*   [x] `features/reference/behavior.md` updated (maintenance role, ticket ↔ vehicle status sync, who may set available/maintenance)
+*   [x] Feature catalog lists Feature 7
+*   [x] Product implementation only after Features 1–3 exist on `dev`
 
 ---
 

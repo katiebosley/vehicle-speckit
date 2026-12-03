@@ -176,7 +176,7 @@ describe("Feature 4 — Making and Tracking Requests", () => {
         .send({ role: "superuser" });
 
       expect(res.status).toBe(400);
-      expect(res.body).toEqual({ message: "Role must be admin, area_admin, or requestor." });
+      expect(res.body).toEqual({ message: "Role must be admin, area_admin, requestor, or maintenance." });
       expect((await db.user.findByPk(user.id)).role).toBe("requestor");
     });
 

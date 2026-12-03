@@ -26,11 +26,12 @@ const months = [
   { title: "November", value: 11 },
   { title: "December", value: 12 },
 ];
-const statuses = [
+const allStatuses = [
   { title: "Available", value: "available" },
   { title: "Maintenance", value: "maintenance" },
   { title: "Retired", value: "retired" },
 ];
+const statuses = allStatuses;
 const statusLabels = {
   available: "Available",
   maintenance: "Maintenance",
@@ -38,6 +39,18 @@ const statusLabels = {
 };
 
 const user = Utils.getStore("user");
+const statusOptions = computed(() => {
+  if (user?.role === "admin") {
+    return allStatuses;
+  }
+  // Area admins may retire; available/maintenance are maintenance+admin only (Feature 7).
+  const options = [{ title: "Retired", value: "retired" }];
+  const current = form.value?.status;
+  if (current && current !== "retired") {
+    options.unshift({ title: statusLabels[current] || current, value: current });
+  }
+  return options;
+});
 const vehicles = ref([]);
 const areas = ref([]);
 const types = ref([]);
@@ -149,7 +162,14 @@ function payload() {
     currentMileage: Number(form.value.currentMileage),
   };
   if (editing.value) {
-    body.status = form.value.status;
+    if (user?.role === "admin") {
+      body.status = form.value.status;
+    } else if (form.value.status === "retired" || form.value.status === editing.value.status) {
+      // Area admin: only send status when retiring or leaving unchanged (omit available/maintenance flips).
+      if (form.value.status === "retired") {
+        body.status = "retired";
+      }
+    }
   }
   return body;
 }
@@ -558,7 +578,7 @@ onMounted(async () => {
             <v-text-field v-model="form.licensePlate" label="License plate" :rules="[required]" />
             <v-select v-model="form.licensePlateExpireMonth" :items="months" label="Plate expire month" :rules="[required]" />
             <v-text-field v-model="form.currentMileage" label="Current mileage" type="number" :rules="[required]" />
-            <v-select v-if="editing" v-model="form.status" :items="statuses" label="Status" />
+            <v-select v-if="editing" v-model="form.status" :items="statusOptions" label="Status" />
           </v-form>
         </v-card-text>
         <v-card-actions>

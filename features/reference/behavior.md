@@ -64,11 +64,11 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 
 | Rule | Enforcement | Provenance |
 |------|-------------|------------|
-| Roles: `admin`, `area_admin`, `requestor` | `user.model.js` `ROLES` | FR-008 |
+| Roles: `admin`, `area_admin`, `requestor`, `maintenance` | `user.model.js` `ROLES` | Feature 1 FR-008, Feature 7 FR-001 |
 | `authenticate` sets `req.user = { id, role, email }`; `requireRole(...roles)` returns `403` | `authorization/authorization.js` | FR-007 |
 | `/users…` is admin-only (API `403`, route redirect to `home`) | `user.routes.js`, `router.js` `meta.roles` | FR-010, FR-011 |
 | Signed-out users are redirected to `login`; signed-in users are redirected away from `login` | `router.js` `authGuard` | FR-010 |
-| `MenuBar` on every route; Profile for all roles, Users, Areas, and Vehicle Types for admin, My Areas for area admin, Fleet and Review for admin and area admin, My Requests for requestor, nothing when signed out | `MenuBar.vue` | Feature 1 FR-009, Feature 2 FR-014, Feature 3 FR-020, Feature 4 FR-018, Feature 5 FR-019 |
+| `MenuBar` on every route; Profile for all roles, Users, Areas, and Vehicle Types for admin, My Areas for area admin, Fleet and Review for admin and area admin, My Requests for requestor, Maintenance requests for admin/area_admin/requestor/maintenance, nothing when signed out | `MenuBar.vue` | Feature 1 FR-009, Feature 2–5, Feature 7 FR-020 |
 
 ## User management — Feature 1
 
@@ -89,7 +89,19 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Users read/write only their own profile | `profile.controller.js` uses `req.user.id` | FR-015 |
 | Editable: first name, last name (required, ≤100), phone (optional, ≤20); other fields ignored | `profile.controller.js`, `Profile.vue` | FR-015 |
 | Saving updates the stored `user` name so `MenuBar` shows it | `Profile.vue` `user-changed` event | US-1.8 |
-| Testing override: `PUT /profile/test-role` sets own role to `admin`, `area_admin`, or `requestor`; leaving `area_admin` clears `area_admins`; Profile role dropdown updates store + Role field | `profile.controller.js` `updateTestRole`, `Profile.vue` | Feature 4 FR-019 |
+| Testing override: `PUT /profile/test-role` sets own role to `admin`, `area_admin`, `requestor`, or `maintenance`; leaving `area_admin` clears `area_admins`; Profile role dropdown updates store + Role field | `profile.controller.js` `updateTestRole`, `Profile.vue` | Feature 4 FR-019, Feature 7 FR-024 |
+
+## Maintenance requests — Feature 7
+
+| Rule | Enforcement | Provenance |
+|------|-------------|------------|
+| Creators: `admin`, `area_admin`, `requestor`. Maintenance cannot create. | `maintenanceRequest.routes.js` | FR-003 |
+| Create sets ticket `open` and vehicle `status` `maintenance` in one transaction | `maintenanceRequest.controller.js` | FR-010 |
+| Resolve sets ticket `resolved` and vehicle `available` in one transaction | `maintenanceRequest.controller.js` | FR-015 |
+| One active (`open`/`in_progress`) ticket per vehicle | create check → `409` | FR-009 |
+| List/detail scope: maintenance+admin all; area_admin managed-area vehicles; requestor own tickets | controller `scopeWhere` | FR-012, FR-013 |
+| Only `admin` and `maintenance` may set vehicle `available`/`maintenance` (`PUT .../status` or admin Fleet PUT). Area admin may still `retired`. | `vehicle.controller.js` | FR-017, FR-018 |
+| Seed includes `maintenance@oc.edu` with role `maintenance` (find-or-create; does not overwrite existing role) | `scripts/seed.mjs` | FR-022 |
 
 ## Areas — Feature 2
 

@@ -275,6 +275,34 @@ controller.dashboard = async (req, res) => {
       });
     }
 
+    if (req.user.role === "maintenance") {
+      const openTickets = await db.maintenanceRequest.findAll({
+        where: { status: { [Op.in]: ["open", "in_progress"] } },
+        include: [
+          { model: db.vehicle, as: "vehicle", required: true },
+          {
+            model: db.user,
+            as: "reporter",
+            required: true,
+            attributes: ["id", "firstName", "lastName"],
+          },
+        ],
+        order: [["createdAt", "DESC"]],
+      });
+      return res.send({
+        role: "maintenance",
+        openMaintenanceRequests: openTickets.map((ticket) => ({
+          id: ticket.id,
+          title: ticket.title,
+          urgency: ticket.urgency,
+          status: ticket.status,
+          createdAt: ticket.createdAt,
+          vehicleName: vehicleLabel(ticket.vehicle),
+          vehicleId: ticket.vehicleId,
+        })),
+      });
+    }
+
     const [pending, maintenanceVehicleCount] = await Promise.all([
       db.request.findAll({
         where: { status: "pending" },

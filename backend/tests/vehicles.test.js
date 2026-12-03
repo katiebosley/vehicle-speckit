@@ -75,6 +75,7 @@ describe("Feature 3 — Fleet Management", () => {
 
   beforeEach(async () => {
     await clearTrips();
+    await db.maintenanceRequest.destroy({ where: {} });
     await VehicleUnavailability.destroy({ where: {} });
     await Vehicle.destroy({ where: {} });
     await VehicleType.destroy({ where: {} });
@@ -363,7 +364,7 @@ describe("Feature 3 — Fleet Management", () => {
       return { ...session, vehicle: created.body };
     }
 
-    it("Area admin marks a vehicle in maintenance", async () => {
+    it("Area admin cannot set maintenance via Fleet PUT", async () => {
       const { token, vehicle } = await athleticsVehicle();
 
       const response = await request(app)
@@ -371,8 +372,42 @@ describe("Feature 3 — Fleet Management", () => {
         .set("Authorization", `Bearer ${token}`)
         .send({ status: "maintenance" });
 
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual({
+        message: "Only admin or maintenance can set available or maintenance status.",
+      });
+    });
+
+    it("Admin marks a vehicle in maintenance via Fleet PUT", async () => {
+      const { token } = await signIn("admin", `admin-status-${Date.now()}@oc.edu`);
+      const athletics = await createArea("Athletics");
+      const van = await createType("Van");
+      const created = await request(app)
+        .post("/vehicle-t2/vehicles")
+        .set("Authorization", `Bearer ${token}`)
+        .send(vehicleBody(athletics.id, van.id, { vin: "1FTBW2CM5NKA99999", licensePlate: "ADM-101" }));
+
+      const response = await request(app)
+        .put(`/vehicle-t2/vehicles/${created.body.id}`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ status: "maintenance" });
+
       expect(response.status).toBe(200);
       expect(response.body.status).toBe("maintenance");
+    });
+
+    it("Maintenance cannot create fleet vehicles", async () => {
+      const { token } = await signIn("maintenance", "maint-create@oc.edu");
+      const athletics = await createArea("Athletics");
+      const van = await createType("Van");
+
+      const response = await request(app)
+        .post("/vehicle-t2/vehicles")
+        .set("Authorization", `Bearer ${token}`)
+        .send(vehicleBody(athletics.id, van.id));
+
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual({ message: "You do not have permission for this action." });
     });
 
     it("Area admin retires a vehicle", async () => {
