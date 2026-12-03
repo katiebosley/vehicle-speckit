@@ -1,6 +1,7 @@
 import request from "supertest";
 import app from "../server.js";
 import db from "../app/models/index.js";
+import { syncTestDatabase } from "./helpers.js";
 
 const User = db.user;
 const Session = db.session;
@@ -53,7 +54,7 @@ async function fleetVehicle(areaName = "Athletics") {
 
 describe("Feature 3 — Fleet Management", () => {
   beforeAll(async () => {
-    await db.sequelize.sync({ alter: true });
+    await syncTestDatabase();
   });
 
   beforeEach(async () => {

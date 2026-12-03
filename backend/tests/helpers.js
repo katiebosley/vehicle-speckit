@@ -5,7 +5,13 @@ import db from "../app/models/index.js";
 import authConfig from "../app/config/auth.config.js";
 
 export const syncTestDatabase = async () => {
-  await db.sequelize.sync({ force: true });
+  // MySQL refuses DROP when other tables still hold FKs; disable checks for the reset.
+  await db.sequelize.query("SET FOREIGN_KEY_CHECKS = 0");
+  try {
+    await db.sequelize.sync({ force: true });
+  } finally {
+    await db.sequelize.query("SET FOREIGN_KEY_CHECKS = 1");
+  }
 };
 
 let userCount = 0;
