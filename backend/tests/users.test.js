@@ -162,7 +162,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
         .send({ role: "superuser" });
 
       expect(res.status).toBe(400);
-      expect(res.body).toEqual({ message: "Role must be admin, area_admin, or requestor." });
+      expect(res.body).toEqual({ message: "Role must be admin, area_admin, requestor, or maintenance." });
       expect((await db.user.findByPk(bob.id)).role).toBe("requestor");
     });
 

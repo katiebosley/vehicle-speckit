@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 (`users`, `sessions`), Feature 2 (`areas`, `area_admins`), Feature 3 (`vehicle_types`, `vehicles`, `vehicle_unavailability`), Feature 4 (`requests`), and Feature 5 (`destinations`, `vehicle_assignments`, `trip_logs`, `requests.destination_id`).
+**Status:** Feature 1 (`users`, `sessions`), Feature 2 (`areas`, `area_admins`), Feature 3 (`vehicle_types`, `vehicles`, `vehicle_unavailability`), Feature 4 (`requests`), Feature 5 (`destinations`, `vehicle_assignments`, `trip_logs`, `requests.destination_id`), and Feature 7 (`maintenance_requests`; `users.role` includes `maintenance`).
 
 Update this file when a feature that defines schema merges to `dev`.
 
@@ -24,7 +24,7 @@ Source image: [`docs/erd/vehicle-scheduling-erd.png`](../../docs/erd/vehicle-sch
 | `first_name`         | STRING(100)                              | Required; trimmed                                   |
 | `last_name`          | STRING(100)                              | Required; trimmed                                   |
 | `phone`              | STRING(20)                               | Optional                                            |
-| `role`               | ENUM(`admin`, `area_admin`, `requestor`) | Required; default `requestor`                       |
+| `role`               | ENUM(`admin`, `area_admin`, `requestor`, `maintenance`) | Required; default `requestor`              |
 | `is_approved_driver` | BOOLEAN                                  | Default `false`                                     |
 | `license_expiration` | DATEONLY                                 | Optional; required when `is_approved_driver` true   |
 | `is_active`          | BOOLEAN                                  | Default `true`                                      |
@@ -177,3 +177,29 @@ Defined in `backend/app/models/index.js`:
 - `Vehicle` hasMany `VehicleAssignment`; `VehicleAssignment` belongsTo `Vehicle`
 - `VehicleAssignment` belongsTo `User` as `driver` (`driverId`) and as `assigner` (`assignedBy`)
 - `VehicleAssignment` hasOne `TripLog` (`as: 'tripLog'`); `TripLog` belongsTo `VehicleAssignment`
+- `User` hasMany `MaintenanceRequest` (`reporterId`, alias `maintenanceRequests`)
+- `MaintenanceRequest` belongsTo `User` as `reporter` (`reporterId`) and as `resolver` (`resolvedBy`)
+- `Vehicle` hasMany `MaintenanceRequest`; `MaintenanceRequest` belongsTo `Vehicle`
+- `MaintenanceRequest` belongsTo `Request` as `tripRequest` (`requestId`, optional)
+
+### `maintenance_requests` — Feature 7
+
+| Column | Type | Rules |
+|--------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `reporter_id` | INTEGER FK | Required; `users.id` |
+| `vehicle_id` | INTEGER FK | Required; `vehicles.id` |
+| `title` | STRING(120) | Required |
+| `description` | TEXT | Required; min 20 / max 2000 in API |
+| `urgency` | ENUM(`low`, `medium`, `high`) | Required |
+| `status` | ENUM(`open`, `in_progress`, `resolved`) | Default `open` |
+| `mileage_at_report` | INTEGER NULL | Optional; ≥ 0 |
+| `request_id` | INTEGER FK NULL | Optional Feature 4 trip request |
+| `notes` | TEXT NULL | Optional reporter notes |
+| `resolution_notes` | TEXT NULL | Optional; set on resolve |
+| `started_at` | DATE NULL | Set on start |
+| `resolved_at` | DATE NULL | Set on resolve |
+| `resolved_by` | INTEGER FK NULL | `users.id` on resolve |
+| `created_at` / `updated_at` | DATE | Sequelize timestamps |
+
+Model: `backend/app/models/maintenanceRequest.model.js`. At most one `open`/`in_progress` ticket per vehicle (enforced in the create transaction).

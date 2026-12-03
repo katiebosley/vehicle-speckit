@@ -75,7 +75,7 @@ exports.update = async (req, res) => {
   const { role, isApprovedDriver, licenseExpiration, isActive } = req.body ?? {};
 
   if (role !== undefined && !ROLES.includes(role)) {
-    return res.status(400).send({ message: "Role must be admin, area_admin, or requestor." });
+    return res.status(400).send({ message: "Role must be admin, area_admin, requestor, or maintenance." });
   }
 
   try {

@@ -10,6 +10,7 @@ import reviewRoutes from "./review.routes.js";
 import destinationRoutes from "./destination.routes.js";
 import scheduleRoutes from "./schedule.routes.js";
 import assignmentRoutes from "./assignment.routes.js";
+import maintenanceRequestRoutes from "./maintenanceRequest.routes.js";
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use("/api/review", reviewRoutes);
 router.use("/api/destinations", destinationRoutes);
 router.use("/", scheduleRoutes);
 router.use("/assignments", assignmentRoutes);
+router.use("/", maintenanceRequestRoutes);
 
 export default router;

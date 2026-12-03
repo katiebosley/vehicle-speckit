@@ -131,5 +131,26 @@ onMounted(load);
       </v-list>
       <v-btn color="primary" class="oc-cta" :to="{ name: 'calendar' }">Calendar</v-btn>
     </template>
+
+    <template v-else-if="dashboard?.role === 'maintenance'">
+      <h2 class="text-h5 mb-3">Open maintenance requests</h2>
+      <p v-if="dashboard.openMaintenanceRequests.length === 0">No open maintenance requests.</p>
+      <v-list v-else class="mb-6 oc-schedule-table" bg-color="surface">
+        <v-list-item
+          v-for="item in dashboard.openMaintenanceRequests"
+          :key="item.id"
+          :to="{ name: 'maintenance-request-detail', params: { id: item.id } }"
+          :title="item.title"
+          :subtitle="item.vehicleName"
+        >
+          <template #append>
+            <span :class="statusClass(item.status)">{{ item.status }}</span>
+          </template>
+        </v-list-item>
+      </v-list>
+      <v-btn color="primary" class="oc-cta" :to="{ name: 'maintenance-requests' }">
+        Maintenance requests
+      </v-btn>
+    </template>
   </v-container>
 </template>

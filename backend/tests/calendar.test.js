@@ -105,8 +105,52 @@ describe("Feature 6 — Schedule Calendar, Trip Logs & Dashboard", () => {
           driverId: driver.id,
           driverFirstName: "Alex",
           driverLastName: "Nguyen",
+          purpose: "Field trip",
         }),
       ]);
+    });
+
+    it("Calendar event includes purpose", async () => {
+      const admin = await signInAs("admin");
+      const area = await makeArea("Athletics");
+      const type = await makeType();
+      const vehicle = await makeVehicle(area, type, { name: "Van 2" });
+      const driver = await createUser({ role: "requestor", firstName: "Alex", lastName: "Nguyen" });
+      const requester = await createUser({ role: "requestor" });
+      const departureAt = new Date("2026-12-01T09:00:00.000Z");
+      const returnAt = new Date("2026-12-01T15:00:00.000Z");
+      const row = await makeRequest(area, type, requester, {
+        departureAt,
+        returnAt,
+      });
+      await makeAssignment(row, vehicle, driver);
+
+      const response = await request(app)
+        .get("/vehicle-t2/calendar")
+        .query({
+          start: "2026-12-01T00:00:00.000Z",
+          end: "2026-12-08T00:00:00.000Z",
+          view: "month",
+        })
+        .set(admin.auth);
+
+      expect(response.status).toBe(200);
+      expect(response.body[0].purpose).toBe("Field trip");
+    });
+
+    it("Requestor cannot use calendar API", async () => {
+      const requestor = await signInAs("requestor");
+      const response = await request(app)
+        .get("/vehicle-t2/calendar")
+        .query({
+          start: "2026-12-01T00:00:00.000Z",
+          end: "2026-12-08T00:00:00.000Z",
+          view: "month",
+        })
+        .set(requestor.auth);
+
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual({ message: "You do not have permission for this action." });
     });
 
     it("Area admin calendar is limited to managed areas", async () => {

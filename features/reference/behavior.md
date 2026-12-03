@@ -64,11 +64,11 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 
 | Rule | Enforcement | Provenance |
 |------|-------------|------------|
-| Roles: `admin`, `area_admin`, `requestor` | `user.model.js` `ROLES` | FR-008 |
+| Roles: `admin`, `area_admin`, `requestor`, `maintenance` | `user.model.js` `ROLES` | Feature 1 FR-008, Feature 7 FR-001 |
 | `authenticate` sets `req.user = { id, role, email }`; `requireRole(...roles)` returns `403` | `authorization/authorization.js` | FR-007 |
 | `/users…` is admin-only (API `403`, route redirect to `home`) | `user.routes.js`, `router.js` `meta.roles` | FR-010, FR-011 |
 | Signed-out users are redirected to `login`; signed-in users are redirected away from `login` | `router.js` `authGuard` | FR-010 |
-| `MenuBar` on every route; Profile for all roles, Users, Areas, and Vehicle Types for admin, My Areas for area admin, Fleet and Review for admin and area admin, My Requests for requestor, nothing when signed out | `MenuBar.vue` | Feature 1 FR-009, Feature 2 FR-014, Feature 3 FR-020, Feature 4 FR-018, Feature 5 FR-019 |
+| `MenuBar` on every route; Profile for all roles, Users, Areas, and Vehicle Types for admin, My Areas for area admin, Fleet and Review for admin and area admin, My Requests for requestor, Maintenance requests for admin/area_admin/requestor/maintenance, nothing when signed out | `MenuBar.vue` | Feature 1 FR-009, Feature 2–5, Feature 7 FR-020 |
 
 ## User management — Feature 1
 
@@ -89,7 +89,19 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Users read/write only their own profile | `profile.controller.js` uses `req.user.id` | FR-015 |
 | Editable: first name, last name (required, ≤100), phone (optional, ≤20); other fields ignored | `profile.controller.js`, `Profile.vue` | FR-015 |
 | Saving updates the stored `user` name so `MenuBar` shows it | `Profile.vue` `user-changed` event | US-1.8 |
-| Testing override: `PUT /profile/test-role` sets own role to `admin` or `requestor` only; leaves `area_admin` clears `area_admins`; Profile **Admin** toggle updates store + Role field | `profile.controller.js` `updateTestRole`, `Profile.vue` | Feature 4 FR-019 |
+| Testing override: `PUT /profile/test-role` sets own role to `admin`, `area_admin`, `requestor`, or `maintenance`; leaving `area_admin` clears `area_admins`; Profile role dropdown updates store + Role field | `profile.controller.js` `updateTestRole`, `Profile.vue` | Feature 4 FR-019, Feature 7 FR-024 |
+
+## Maintenance requests — Feature 7
+
+| Rule | Enforcement | Provenance |
+|------|-------------|------------|
+| Creators: `admin`, `area_admin`, `requestor`. Maintenance cannot create. | `maintenanceRequest.routes.js` | FR-003 |
+| Create sets ticket `open` and vehicle `status` `maintenance` in one transaction | `maintenanceRequest.controller.js` | FR-010 |
+| Resolve sets ticket `resolved` and vehicle `available` in one transaction | `maintenanceRequest.controller.js` | FR-015 |
+| One active (`open`/`in_progress`) ticket per vehicle | create check → `409` | FR-009 |
+| List/detail scope: maintenance+admin all; area_admin managed-area vehicles; requestor own tickets | controller `scopeWhere` | FR-012, FR-013 |
+| Only `admin` and `maintenance` may set vehicle `available`/`maintenance` (`PUT .../status` or admin Fleet PUT). Area admin may still `retired`. | `vehicle.controller.js` | FR-017, FR-018 |
+| Seed includes `maintenance@oc.edu` with role `maintenance` (find-or-create; does not overwrite existing role) | `scripts/seed.mjs` | FR-022 |
 
 ## Areas — Feature 2
 
@@ -126,7 +138,8 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | A requestor sees their pending requests and upcoming trips (as requester or driver) with `departureAt` at or after now, soonest first. Empty copy is "No pending requests." and "No upcoming trips." | `schedule.controller.js`, `Home.vue` | FR-008 |
 | An area admin sees pending requests and maintenance vehicles only for `getManagedAreaIds`. Empty copy is "No pending requests for your areas." and "No vehicles in maintenance." | `schedule.controller.js`, `Home.vue` | FR-009 |
 | An admin sees every pending request, the pending count, the maintenance count, and a Calendar link. Empty pending copy is "No pending requests." | `schedule.controller.js`, `Home.vue` | FR-010 |
-| Calendar at `/calendar` is `admin` and `area_admin` only. A requestor who opens it goes home. An area admin who filters to an unmanaged area gets `403` "You do not manage this area." Other callers see no events outside their scope | `router.js`, `schedule.controller.js`, `Calendar.vue` | FR-002, FR-003, FR-004 |
+| Calendar at `/calendar` is `admin` and `area_admin` only. A requestor who opens it goes home. An area admin who filters to an unmanaged area gets `403` "You do not manage this area." Other callers see no events outside their scope | `router.js`, `schedule.controller.js`, `Calendar.vue` | Feature 6 FR-002–FR-004 |
+| Calendar UI is a Monday-start **month grid** with Previous / Today / Next. Events appear as chips on each overlapped day (max 3 + “+N more”). Click opens a **read-only** detail dialog (no TripActions / no schedule edits). Area and vehicle filters remain. Empty copy: "No assignments in this range." Event JSON includes `purpose`. | `Calendar.vue`, `schedule.controller.js` | Feature 8 FR-001–FR-009 |
 | Availability returns vehicles whose status is `available` and whose assignments do not overlap `[departureAt, returnAt)`. `returnAt` must be after `departureAt` | `schedule.controller.js`, `AvailabilityPanel.vue` | FR-005, FR-006 |
 | Check-out and check-in are the assignment driver or an admin. A different driver gets `403`. An area admin outside the assignment's area gets `404` "Assignment not found." One trip log per assignment. Check-in sets the vehicle's `currentMileage` to `endMileage` | `tripLog.controller.js` | FR-012, FR-013, FR-014, FR-015, FR-018 |
 | Trip history is newest first for an admin, or for an area admin when the vehicle is in a managed area. Otherwise `404` "Vehicle not found." | `tripLog.controller.js`, `Fleet.vue` | FR-016, FR-017 |

@@ -35,6 +35,7 @@ async function mountMenuBar(path = "/") {
       { path: "/calendar", name: "calendar", component: Blank },
       { path: "/availability", name: "availability", component: Blank },
       { path: "/my-requests", name: "my-requests", component: Blank },
+      { path: "/maintenance-requests", name: "maintenance-requests", component: Blank },
     ],
   });
   await router.push(path);
@@ -165,6 +166,7 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
 
       expect(labels(wrapper)).toEqual([
         "My Requests",
+        "Maintenance requests",
         "Check availability",
         "Profile",
         "Sign out",
@@ -191,10 +193,27 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
         "Fleet",
         "Review",
         "Calendar",
+        "Maintenance requests",
         "Check availability",
         "Profile",
         "Sign out",
       ]);
+    });
+
+    it("Maintenance MenuBar is limited", async () => {
+      signInAs("maintenance");
+      const { wrapper } = await mountMenuBar("/");
+
+      expect(labels(wrapper)).toEqual([
+        "Maintenance requests",
+        "Check availability",
+        "Profile",
+        "Sign out",
+      ]);
+      expect(labels(wrapper)).not.toContain("Fleet");
+      expect(labels(wrapper)).not.toContain("Review");
+      expect(labels(wrapper)).not.toContain("Users");
+      expect(labels(wrapper)).not.toContain("My Requests");
     });
   });
 

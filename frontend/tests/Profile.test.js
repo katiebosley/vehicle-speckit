@@ -37,6 +37,12 @@ async function mountProfile(profile = PROFILE) {
 
 const input = (wrapper, name) => wrapper.find(`[data-test='${name}'] input`);
 
+async function setRole(wrapper, role) {
+  const select = wrapper.findComponent("[data-test='admin-toggle']");
+  await select.setValue(role);
+  await flushPromises();
+}
+
 async function submit(wrapper) {
   await wrapper.find("form").trigger("submit");
   await flushPromises();
@@ -141,8 +147,7 @@ describe("Feature 4 — Making and Tracking Requests", () => {
       const userChanged = vi.fn();
       window.addEventListener("user-changed", userChanged);
 
-      await input(wrapper, "admin-toggle").setValue(true);
-      await flushPromises();
+      await setRole(wrapper, "admin");
 
       window.removeEventListener("user-changed", userChanged);
       expect(profileServices.updateTestRole).toHaveBeenCalledWith({ role: "admin" });
@@ -164,12 +169,24 @@ describe("Feature 4 — Making and Tracking Requests", () => {
         data: { ...PROFILE, role: "requestor" },
       });
 
-      await input(wrapper, "admin-toggle").setValue(false);
-      await flushPromises();
+      await setRole(wrapper, "requestor");
 
       expect(profileServices.updateTestRole).toHaveBeenCalledWith({ role: "requestor" });
       expect(input(wrapper, "role").element.value).toBe("Requestor");
       expect(Utils.getStore("user").role).toBe("requestor");
+    });
+
+    it("Requestor switches to area admin via profile toggle", async () => {
+      const wrapper = await mountProfile();
+      profileServices.updateTestRole.mockResolvedValue({
+        data: { ...PROFILE, role: "area_admin" },
+      });
+
+      await setRole(wrapper, "area_admin");
+
+      expect(profileServices.updateTestRole).toHaveBeenCalledWith({ role: "area_admin" });
+      expect(input(wrapper, "role").element.value).toBe("Area Admin");
+      expect(Utils.getStore("user").role).toBe("area_admin");
     });
   });
 });

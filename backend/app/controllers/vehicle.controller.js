@@ -499,6 +499,32 @@ controller.create = async (req, res) => {
   }
 };
 
+controller.updateStatus = async (req, res) => {
+  try {
+    const id = parseInteger(req.params.vehicleId);
+    if (id.missing || id.invalid) {
+      return sendError(res, 404, "Vehicle not found.");
+    }
+
+    const vehicle = await Vehicle.findByPk(id.value, { include: vehicleIncludes });
+    if (!vehicle) {
+      return sendError(res, 404, "Vehicle not found.");
+    }
+
+    const status = req.body?.status;
+    if (status !== "available" && status !== "maintenance") {
+      return sendError(res, 400, "Status must be available or maintenance.");
+    }
+
+    await vehicle.update({ status });
+    const reloaded = await loadVehicle(vehicle.id);
+    return res.send(presentVehicle(reloaded));
+  } catch (err) {
+    logger.error(err.message);
+    return sendError(res, 500, "Unable to update vehicle status.");
+  }
+};
+
 controller.update = async (req, res) => {
   try {
     const id = parseInteger(req.params.vehicleId);
@@ -531,6 +557,14 @@ controller.update = async (req, res) => {
     const validated = validateFields(req.body, { partial: true });
     if (validated.error) {
       return sendError(res, 400, validated.error);
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(validated.updates, "status") &&
+      (validated.updates.status === "available" || validated.updates.status === "maintenance") &&
+      req.user.role !== "admin"
+    ) {
+      return sendError(res, 403, "Only admin or maintenance can set available or maintenance status.");
     }
 
     if (validated.updates.vin) {
