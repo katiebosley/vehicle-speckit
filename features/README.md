@@ -23,6 +23,7 @@ No application code may be written unless it maps to a requirement in one of the
 | 5 | [feature-5-vehicle-management.md](./feature-5-vehicle-management.md) | `feature-5-vehicle-management` | Features 1–4 |
 | 6 | [feature-6-schedule-calendar-trip-logs-dashboard.md](./feature-6-schedule-calendar-trip-logs-dashboard.md) | `feature/6-schedule-calendar-trip-logs-dashboard` | Features 1–5 |
 | 7 | [feature-7-maintenance-user-requests.md](./feature-7-maintenance-user-requests.md) (**Ready**) | `feature-7-maintenance-user-requests` | Features 1–3 |
+| 8 | [feature-8-calendar-grid.md](./feature-8-calendar-grid.md) (**Ready**) | `feature-8-calender-grid` | Feature 6 |
 
 New features: follow [framework.md](./framework.md#feature-spec-template) — **Status**, **Input**, **FR-00N**, **SC-00N**, **Key Entities**, Gherkin, **Agent implementation request**, **Definition of Done**.
 

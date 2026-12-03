@@ -47,6 +47,7 @@ function presentEvent(assignment) {
     driverId: assignment.driverId ?? null,
     driverFirstName: driver?.firstName ?? null,
     driverLastName: driver?.lastName ?? null,
+    purpose: request?.purpose ?? null,
     departureAt: iso(request?.departureAt),
     returnAt: iso(request?.returnAt),
     pickedUpAt: iso(assignment.tripLog?.pickedUpAt),

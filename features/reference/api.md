@@ -224,7 +224,7 @@ JSON is camelCase. Paths are on the `/vehicle-t2` mount. Every route requires a 
 
 `start` and `end` are ISO datetimes. `view` is `week` or `month` and does not replace `start` and `end`. An area admin who passes an `areaId` outside `getManagedAreaIds` receives `403`. With no `areaId`, that caller only sees managed areas. An admin sees every area.
 
-Calendar event: `assignmentId`, `requestId`, `areaId`, `vehicleId`, `vehicleName`, `licensePlate`, `driverId`, `driverFirstName`, `driverLastName`, `departureAt`, `returnAt`, plus `pickedUpAt`, `returnedAt`, and `startMileage` when a trip log exists.
+Calendar event: `assignmentId`, `requestId`, `areaId`, `vehicleId`, `vehicleName`, `licensePlate`, `driverId`, `driverFirstName`, `driverLastName`, `purpose`, `departureAt`, `returnAt`, plus `pickedUpAt`, `returnedAt`, and `startMileage` when a trip log exists. Feature 8 Calendar UI is a read-only month grid; clicking an event opens a detail dialog (no writes from `/calendar`).
 
 Availability item: `id`, `name`, `licensePlate`, `capacity`, `areaId`. An empty array means nothing is free.
 
