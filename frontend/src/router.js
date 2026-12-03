@@ -15,6 +15,9 @@ import RequestEdit from "./views/RequestEdit.vue";
 import ReviewQueue from "./views/ReviewQueue.vue";
 import Calendar from "./views/Calendar.vue";
 import Availability from "./views/Availability.vue";
+import MaintenanceRequests from "./views/MaintenanceRequests.vue";
+import MaintenanceRequestNew from "./views/MaintenanceRequestNew.vue";
+import MaintenanceRequestDetail from "./views/MaintenanceRequestDetail.vue";
 
 export const routes = [
   {
@@ -104,6 +107,25 @@ export const routes = [
     path: "/availability",
     name: "availability",
     component: Availability,
+  },
+  {
+    path: "/maintenance-requests",
+    name: "maintenance-requests",
+    component: MaintenanceRequests,
+    meta: { roles: ["admin", "area_admin", "requestor", "maintenance"] },
+  },
+  {
+    path: "/maintenance-requests/new",
+    name: "maintenance-request-new",
+    component: MaintenanceRequestNew,
+    meta: { roles: ["admin", "area_admin", "requestor"] },
+  },
+  {
+    path: "/maintenance-requests/:id",
+    name: "maintenance-request-detail",
+    component: MaintenanceRequestDetail,
+    props: true,
+    meta: { roles: ["admin", "area_admin", "requestor", "maintenance"] },
   },
   {
     path: "/:pathMatch(.*)*",

@@ -13,6 +13,11 @@ const NAV_ITEMS = [
   { title: "Fleet", name: "fleet", roles: ["admin", "area_admin"] },
   { title: "Review", name: "review", roles: ["area_admin", "admin"] },
   { title: "Calendar", name: "calendar", roles: ["admin", "area_admin"] },
+  {
+    title: "Maintenance requests",
+    name: "maintenance-requests",
+    roles: ["admin", "area_admin", "requestor", "maintenance"],
+  },
   { title: "Check availability", name: "availability" },
   { title: "Profile", name: "profile" },
 ];
@@ -103,7 +108,7 @@ async function signOut() {
         width="40"
         height="34"
       />
-      <span class="oc-brand-title">Vehicle Scheduling</span>
+      <span class="oc-brand-title">OC Vehicle Scheduling</span>
     </router-link>
 
     <template v-if="user && useInlineNav">

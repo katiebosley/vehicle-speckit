@@ -77,6 +77,24 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       expect((await db.user.findByPk(user.id)).role).toBe("admin");
     });
 
+    it("testing role endpoint is disabled in production", async () => {
+      const previousEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = "production";
+      const { user, auth } = await signInAs("requestor");
+
+      try {
+        const res = await request(app)
+          .put(`${API}/profile/test-role`)
+          .set(auth)
+          .send({ role: "admin" });
+
+        expect(res.status).toBe(404);
+        expect((await db.user.findByPk(user.id)).role).toBe("requestor");
+      } finally {
+        process.env.NODE_ENV = previousEnv;
+      }
+    });
+
     it("rejects a whitespace-only first name, a missing last name, and a long phone", async () => {
       const { auth } = await signInAs("requestor");
 
@@ -136,7 +154,7 @@ describe("Feature 4 — Making and Tracking Requests", () => {
       expect((await db.user.findByPk(user.id)).role).toBe("requestor");
     });
 
-    it("Test-role rejects area_admin", async () => {
+    it("Requestor switches to area admin via profile toggle", async () => {
       const { user, auth } = await signInAs("requestor");
 
       const res = await request(app)
@@ -144,8 +162,21 @@ describe("Feature 4 — Making and Tracking Requests", () => {
         .set(auth)
         .send({ role: "area_admin" });
 
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ id: user.id, role: "area_admin" });
+      expect((await db.user.findByPk(user.id)).role).toBe("area_admin");
+    });
+
+    it("Test-role rejects an invalid role", async () => {
+      const { user, auth } = await signInAs("requestor");
+
+      const res = await request(app)
+        .put(`${API}/profile/test-role`)
+        .set(auth)
+        .send({ role: "superuser" });
+
       expect(res.status).toBe(400);
-      expect(res.body).toEqual({ message: "Role must be admin or requestor." });
+      expect(res.body).toEqual({ message: "Role must be admin, area_admin, requestor, or maintenance." });
       expect((await db.user.findByPk(user.id)).role).toBe("requestor");
     });
 

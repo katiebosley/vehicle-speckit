@@ -8,6 +8,7 @@ backend/deploy/
 backend/logs/
 *.log
 .DS_Store
+.impeccable/
 docs/todo-speckit-specs.md
 docs/todo-speckit-specs.pdf
 docs/todo-speckit-features.md

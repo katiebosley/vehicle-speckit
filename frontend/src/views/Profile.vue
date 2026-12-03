@@ -9,11 +9,11 @@ const profile = ref(null);
 const loading = ref(false);
 const saving = ref(false);
 const roleSaving = ref(false);
-const adminOn = ref(false);
+const testingRole = ref("requestor");
 const error = ref("");
 const success = ref("");
 const form = reactive({ firstName: "", lastName: "", phone: "" });
-const testingRole = ref("requestor");
+const allowTestingRole = !import.meta.env.PROD;
 
 const nameRules = [
   (value) => !!value?.trim() || "Required",
@@ -28,7 +28,7 @@ function fillForm(data) {
   form.firstName = data.firstName;
   form.lastName = data.lastName;
   form.phone = data.phone ?? "";
-  adminOn.value = data.role === "admin";
+  testingRole.value = data.role;
 }
 
 onMounted(async () => {
@@ -74,17 +74,15 @@ async function save() {
   }
 }
 
-async function setTestRole(isAdmin) {
-  const previous = adminOn.value;
-  adminOn.value = isAdmin;
+async function setTestRole(role) {
+  const previous = testingRole.value;
+  testingRole.value = role;
   roleSaving.value = true;
   error.value = "";
   success.value = "";
 
   try {
-    const res = await profileServices.updateTestRole({
-      role: isAdmin ? "admin" : "requestor",
-    });
+    const res = await profileServices.updateTestRole({ role });
     fillForm(res.data);
     Utils.setStore("user", {
       ...Utils.getStore("user"),
@@ -92,7 +90,7 @@ async function setTestRole(isAdmin) {
     });
     window.dispatchEvent(new CustomEvent("user-changed"));
   } catch (err) {
-    adminOn.value = previous;
+    testingRole.value = previous;
     error.value = err.response?.data?.message || "Could not update role.";
   } finally {
     roleSaving.value = false;
@@ -183,13 +181,19 @@ async function setTestRole(isAdmin) {
           >
             Save
           </v-btn>
-          <v-switch
-            :model-value="adminOn"
-            label="Admin"
-            color="primary"
+
+          <v-select
+            v-if="allowTestingRole"
+            v-model="testingRole"
+            label="Switch role (testing)"
+            :items="ROLE_OPTIONS"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
             hide-details
             :loading="roleSaving"
             :disabled="roleSaving"
+            style="max-width: 16rem"
             data-test="admin-toggle"
             @update:model-value="setTestRole"
           />

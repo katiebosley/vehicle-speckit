@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import scheduleServices from "../services/scheduleServices.js";
 import vehicleTypeServices from "../services/vehicleTypeServices.js";
+import { composeLocalIso } from "../utils/datetime.js";
 
 const types = ref([]);
 const vehicleTypeId = ref(null);
@@ -13,33 +14,9 @@ const loading = ref(false);
 const checking = ref(false);
 const error = ref("");
 
-function pad(part) {
-  return String(part).padStart(2, "0");
-}
-
-function toDateOnly(value) {
-  if (!value) {
-    return null;
-  }
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function composeLocal(dateValue, timeValue) {
-  const datePart = toDateOnly(dateValue);
-  if (!datePart || !timeValue) {
-    return null;
-  }
-  const date = new Date(`${datePart}T${timeValue}`);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-const departureIso = computed(() => composeLocal(dateRange.value?.[0], departureTime.value));
+const departureIso = computed(() => composeLocalIso(dateRange.value?.[0], departureTime.value));
 const returnIso = computed(() =>
-  composeLocal(dateRange.value?.[1] ?? dateRange.value?.[0], returnTime.value)
+  composeLocalIso(dateRange.value?.[1] ?? dateRange.value?.[0], returnTime.value)
 );
 
 async function loadTypes() {
