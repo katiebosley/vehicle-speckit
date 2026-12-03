@@ -1,5 +1,5 @@
 import { Op } from "sequelize";
-import db from "../app/models/index.js";
+import db from "../models/index.js";
 
 export async function checkVehicleAvailability(vehicleId, start, end, { excludeRequestId, transaction } = {}) {
   const vehicle = await db.vehicle.findByPk(vehicleId, {

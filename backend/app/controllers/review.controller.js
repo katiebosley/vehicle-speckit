@@ -1,7 +1,7 @@
 import { Op } from "sequelize";
 import db from "../models/index.js";
 import logger from "../config/logger.js";
-import { checkVehicleAvailability } from "../../services/vehicleAvailability.js";
+import { checkVehicleAvailability } from "../services/vehicleAvailability.js";
 
 function fail(status, message) {
   const error = new Error(message);
