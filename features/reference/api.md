@@ -74,13 +74,13 @@ Success `200`:
 | ------ | -------------------------------------------------------- | ------------------------ |
 | `401`  | `Unauthorized! …`                                        | Any authenticated route  |
 | `403`  | `You do not have permission for this action.`            | Admin-only routes as a non-admin |
-| `400`  | `Role must be admin, area_admin, or requestor.`          | `PUT /users/:userId`     |
+| `400`  | `Role must be admin, area_admin, requestor, or maintenance.` | `PUT /users/:userId` |
 | `400`  | `You cannot change your own role or active status.`      | `PUT /users/:userId`     |
 | `400`  | `License expiration is required for approved drivers.`   | `PUT /users/:userId`     |
 | `404`  | `User with id=<id> not found.`                           | `GET`/`PUT /users/:userId`, `POST /areas/:areaId/admins` |
 | `400`  | `First name is required.` / `Last name is required.`     | `PUT /profile`           |
 | `400`  | `Phone must be 20 characters or fewer.`                  | `PUT /profile`           |
-| `400`  | `Role must be admin, area_admin, or requestor.`          | `PUT /profile/test-role` |
+| `400`  | `Role must be admin, area_admin, requestor, or maintenance.` | `PUT /profile/test-role` |
 | `400`  | `Area name is required.`                                 | `POST`/`PUT /areas`      |
 | `400`  | `Area name must be 100 characters or fewer.`             | `POST`/`PUT /areas`      |
 | `400`  | `Area name is already taken.`                            | `POST`/`PUT /areas`      |
@@ -107,12 +107,26 @@ Create and update body: `name`, optional `description`, optional `defaultPasseng
 | `GET` | `/vehicle-t2/vehicles` | Admin or area admin. Admin sees every vehicle. Area admin sees managed areas only. Optional `areaId`, `status`, `vehicleTypeId`. Ordered by display name. |
 | `GET` | `/vehicle-t2/vehicles/:vehicleId` | Admin or area admin. Includes `unavailability`. Out of scope → `404`. |
 | `POST` | `/vehicle-t2/vehicles` | Admin or area admin. `201`. |
-| `PUT` | `/vehicle-t2/vehicles/:vehicleId` | Admin or area admin. Status `retired` is how a vehicle leaves service. |
+| `PUT` | `/vehicle-t2/vehicles/:vehicleId` | Admin or area admin. Status `retired` is how a vehicle leaves service. Setting `available` or `maintenance` on this route requires `admin` (Feature 7). Area admin → `403` for those values. |
+| `PUT` | `/vehicle-t2/vehicles/:vehicleId/status` | `admin` or `maintenance`. Body `{ "status": "available" \| "maintenance" }` only. |
 | `POST` | `/vehicle-t2/vehicles/:vehicleId/unavailability` | Admin or area admin. `201`. |
 | `PUT` | `/vehicle-t2/vehicles/:vehicleId/unavailability/:unavailabilityId` | Admin or area admin. |
 | `DELETE` | `/vehicle-t2/vehicles/:vehicleId/unavailability/:unavailabilityId` | Admin or area admin. `200` with `{ "message": "Unavailability window removed." }`. |
 
-There is no delete for a vehicle. A requestor receives `403` on every vehicle route.
+There is no delete for a vehicle. A requestor receives `403` on fleet vehicle routes (except Feature 7 status is admin/maintenance only).
+
+### Maintenance requests (Feature 7)
+
+| Method | Path | Auth |
+|--------|------|------|
+| `GET` | `/vehicle-t2/maintenance-vehicle-options` | `admin`, `area_admin`, `requestor`. Non-retired vehicles for the report form. Area admin: managed areas only. |
+| `POST` | `/vehicle-t2/maintenance-requests` | `admin`, `area_admin`, `requestor`. Creates `open` ticket and sets vehicle `status` to `maintenance`. `201`. |
+| `GET` | `/vehicle-t2/maintenance-requests` | `admin`, `area_admin`, `requestor`, `maintenance`. Scoped list; optional `status`, `vehicleId`. |
+| `GET` | `/vehicle-t2/maintenance-requests/:maintenanceRequestId` | Same roles/scope. Out of scope → `404`. |
+| `PUT` | `/vehicle-t2/maintenance-requests/:maintenanceRequestId/start` | `admin`, `maintenance`. `open` → `in_progress`. |
+| `PUT` | `/vehicle-t2/maintenance-requests/:maintenanceRequestId/resolve` | `admin`, `maintenance`. Resolves ticket and sets vehicle `available`. |
+
+Create body: `vehicleId`, `title`, `description`, `urgency` (`low`\|`medium`\|`high`); optional `mileageAtReport`, `requestId`, `notes`.
 
 ### Areas read by Fleet
 
@@ -210,7 +224,7 @@ JSON is camelCase. Paths are on the `/vehicle-t2` mount. Every route requires a 
 
 `start` and `end` are ISO datetimes. `view` is `week` or `month` and does not replace `start` and `end`. An area admin who passes an `areaId` outside `getManagedAreaIds` receives `403`. With no `areaId`, that caller only sees managed areas. An admin sees every area.
 
-Calendar event: `assignmentId`, `requestId`, `areaId`, `vehicleId`, `vehicleName`, `licensePlate`, `driverId`, `driverFirstName`, `driverLastName`, `departureAt`, `returnAt`, plus `pickedUpAt`, `returnedAt`, and `startMileage` when a trip log exists.
+Calendar event: `assignmentId`, `requestId`, `areaId`, `vehicleId`, `vehicleName`, `licensePlate`, `driverId`, `driverFirstName`, `driverLastName`, `purpose`, `departureAt`, `returnAt`, plus `pickedUpAt`, `returnedAt`, and `startMileage` when a trip log exists. Feature 8 Calendar UI is a read-only month grid; clicking an event opens a detail dialog (no writes from `/calendar`).
 
 Availability item: `id`, `name`, `licensePlate`, `capacity`, `areaId`. An empty array means nothing is free.
 
@@ -219,6 +233,8 @@ Dashboard `requestor`: `pendingRequests` (`id`, `purpose`, `departureAt`, `statu
 Dashboard `area_admin`: `pendingRequests` (same fields plus `areaId`) and `maintenanceVehicles` (`id`, `name`, `areaId`, `status`) for managed areas only.
 
 Dashboard `admin`: `pendingRequests` (with `areaId`), `pendingRequestCount`, and `maintenanceVehicleCount`.
+
+Dashboard `maintenance`: `openMaintenanceRequests` (`id`, `title`, `urgency`, `status`, `createdAt`, `vehicleName`, `vehicleId`) for `open` and `in_progress` tickets.
 
 Check-out body: `{ "startMileage": 50000 }`. Check-in body: `{ "endMileage": 50120, "fuelAddedGallons": 8.5, "issuesReported": "Scratched bumper" }`. Trip log JSON: `id`, `assignmentId`, `startMileage`, `endMileage`, `fuelAddedGallons`, `pickedUpAt`, `returnedAt`, `issuesReported`, `createdAt`, `updatedAt`. History rows also include `vehicleId`, `driverId`, `driverFirstName`, and `driverLastName`.
 

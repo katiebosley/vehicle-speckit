@@ -5,7 +5,7 @@
 **Status:** Draft
 **Created:** 2026-11-02
 **Input:** OC faculty, staff, and teams sign in to the vehicle scheduling app with their OC Google account. Every user has one role (admin, area admin, requestor) that controls which menus, pages, and API calls they can use. Admins manage users: search them, change roles, deactivate accounts, and mark approved drivers with a license expiration date. Every user can edit their own name and phone.
-
+**Related:** [Feature 7 — Maintenance User Requests](./feature-7-maintenance-user-requests.md) extends `users.role` with `maintenance` when that feature ships.
 
 ---
 
@@ -775,7 +775,7 @@ Do not implement behavior not in this spec.
 - Refusing expired-license drivers at assignment time (Feature 5 — review and vehicle assignment)
 - Role-specific home dashboards (Feature 6 — calendar, trip logs, dashboard)
 - Email notifications on status changes
-- Maintenance-person role (mentioned in North's interview notes; not one of the three spec roles)
+- Maintenance-person role (mentioned in North's interview notes) — delivered by [Feature 7](./feature-7-maintenance-user-requests.md), which extends `users.role` with `maintenance` and updates FR-008 validation text
 
 ---
 

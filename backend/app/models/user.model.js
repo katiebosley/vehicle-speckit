@@ -1,4 +1,4 @@
-export const ROLES = ["admin", "area_admin", "requestor"];
+export const ROLES = ["admin", "area_admin", "requestor", "maintenance"];
 
 export default (sequelize, Sequelize) =>
   sequelize.define(

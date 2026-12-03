@@ -92,6 +92,7 @@ const SAM_COLE_EMAIL = "scole@oc.edu";
 const BOB_JONES_EMAIL = "bjones@oc.edu";
 const CASEY_NGUYEN_EMAIL = "cnguyen@oc.edu";
 const RILEY_PATEL_EMAIL = "rpatel@oc.edu";
+const MAINTENANCE_EMAIL = "maintenance@oc.edu";
 const DRIVER_LICENSE_EXPIRATION = "2099-12-31";
 
 const SEED_USERS = [
@@ -108,6 +109,7 @@ const SEED_USERS = [
     licenseExpiration: DRIVER_LICENSE_EXPIRATION,
   },
   { email: RILEY_PATEL_EMAIL, firstName: "Riley", lastName: "Patel", role: "requestor" },
+  { email: MAINTENANCE_EMAIL, firstName: "Morgan", lastName: "Mechanic", role: "maintenance" },
 ];
 
 const SEED_AREAS = [

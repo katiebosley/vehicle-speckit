@@ -11,6 +11,7 @@ import requestModel from "./request.model.js";
 import destinationModel from "./destination.model.js";
 import vehicleAssignmentModel from "./vehicleAssignment.model.js";
 import tripLogModel from "./tripLog.model.js";
+import maintenanceRequestModel from "./maintenanceRequest.model.js";
 
 const db = {};
 db.Sequelize = Sequelize;
@@ -27,6 +28,7 @@ db.request = requestModel(sequelize, Sequelize);
 db.destination = destinationModel(sequelize, Sequelize);
 db.vehicleAssignment = vehicleAssignmentModel(sequelize, Sequelize);
 db.tripLog = tripLogModel(sequelize, Sequelize);
+db.maintenanceRequest = maintenanceRequestModel(sequelize, Sequelize);
 
 db.user.hasMany(db.session, { foreignKey: { name: "userId", allowNull: false }, onDelete: "CASCADE" });
 db.session.belongsTo(db.user, { foreignKey: { name: "userId", allowNull: false }, as: "user" });
@@ -94,5 +96,28 @@ db.vehicleAssignment.belongsTo(db.user, { foreignKey: "assignedBy", as: "assigne
 
 db.vehicleAssignment.hasOne(db.tripLog, { foreignKey: "assignmentId", as: "tripLog" });
 db.tripLog.belongsTo(db.vehicleAssignment, { foreignKey: "assignmentId", as: "assignment" });
+
+db.user.hasMany(db.maintenanceRequest, { foreignKey: "reporterId", as: "maintenanceRequests" });
+db.maintenanceRequest.belongsTo(db.user, {
+  foreignKey: { name: "reporterId", allowNull: false },
+  as: "reporter",
+  onDelete: "RESTRICT",
+});
+db.maintenanceRequest.belongsTo(db.user, {
+  foreignKey: { name: "resolvedBy", allowNull: true },
+  as: "resolver",
+  onDelete: "SET NULL",
+});
+db.vehicle.hasMany(db.maintenanceRequest, { foreignKey: "vehicleId", as: "maintenanceRequests" });
+db.maintenanceRequest.belongsTo(db.vehicle, {
+  foreignKey: { name: "vehicleId", allowNull: false },
+  as: "vehicle",
+  onDelete: "RESTRICT",
+});
+db.maintenanceRequest.belongsTo(db.request, {
+  foreignKey: { name: "requestId", allowNull: true },
+  as: "tripRequest",
+  onDelete: "SET NULL",
+});
 
 export default db;

@@ -65,8 +65,8 @@ exports.updateTestRole = async (req, res) => {
   }
 
   const { role } = req.body ?? {};
-  if (role !== "admin" && role !== "area_admin" && role !== "requestor") {
-    return res.status(400).send({ message: "Role must be admin, area_admin, or requestor." });
+  if (role !== "admin" && role !== "area_admin" && role !== "requestor" && role !== "maintenance") {
+    return res.status(400).send({ message: "Role must be admin, area_admin, requestor, or maintenance." });
   }
 
   try {

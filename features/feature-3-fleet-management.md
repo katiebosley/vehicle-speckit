@@ -132,7 +132,7 @@
 - **Make and model** are strings. The form offers a starter list and also lets the user type a value that is not on the list (North's combo box). This feature does not add make/model tables.
 - **Status and unavailability are different.** `status` is `available`, `maintenance`, or `retired`. Feature 5 treats anything other than `available` as not assignable (`maintenance` or `retired`). A `vehicle_unavailability` row blocks a date range even when `status` is still `available` (Feature 5's reason `blocked`). Saving a block does not change `status`. Setting `maintenance` does not create a block.
 - **Mileage log and service log** from the interview (many rows of date + mileage, or date + service performed) are not tables in this feature. The vehicle stores one `currentMileage`. Feature 6 may overwrite that field on check-in. Nobody on the team currently owns a service-log table.
-- **Maintenance person** from the interview is not a role. Feature 1's roles stay `admin`, `area_admin`, and `requestor`. An area admin marks maintenance by setting `status`.
+- **Maintenance person** from the interview is deferred to [Feature 7](./feature-7-maintenance-user-requests.md). Until Feature 7 ships, Feature 1's roles stay `admin`, `area_admin`, and `requestor`, and an area admin may mark maintenance by setting `status`. Feature 7 adds role `maintenance` and restricts who may set `available` / `maintenance`.
 - **Delete vs deactivate.** Types are deactivated (`isActive` false). Vehicles are retired (`status` retired). Neither is hard-deleted, so a request or assignment that already points at them still has a row to show.
 - VIN is not forced to 17 characters, so a golf-cart serial can be stored in `vin`.
 - All datetimes are UTC. "Today" for `purchasedDate` is the server's UTC date.
@@ -777,7 +777,7 @@ Do not implement requests, assignments, trip logs, destinations, or the calendar
 *   Approving or denying requests, assigning a vehicle or driver, destinations, and trip logs (Feature 5). Feature 5 reads `status`, `capacity`, `areaId`, and `vehicle_unavailability`; it does not own those columns.
 *   The calendar, home dashboards, check-out / check-in, and updating `currentMileage` from a returned trip (Feature 6).
 *   A mileage-log table (many dated readings) and a service-log table (oil change, tires, repair). North's interview lists both. No feature on `dev` owns them. This feature stores one `currentMileage` and a free-text unavailability `reason` only.
-*   A **maintenance person** role. Area admins set `status` to `maintenance`.
+*   A **maintenance person** role and maintenance trouble tickets — delivered by [Feature 7](./feature-7-maintenance-user-requests.md). Until then, area admins set `status` to `maintenance` via Fleet. Feature 7 narrows `available`/`maintenance` writes to admin + maintenance.
 *   Make and model lookup tables. The combo boxes are suggestion lists plus a typed value.
 *   Hard-deleting a vehicle type or a vehicle.
 *   Area logo, area notice email, and the pickup / return emails from the interview.
