@@ -15,7 +15,7 @@ API mount path is `/vehicle-t2` (see `backend/server.js`). The feature spec writ
 | `PUT`  | `/vehicle-t2/users/:userId` | Yes, admin | Change `role`, `isApprovedDriver`, `licenseExpiration`, `isActive` | 1 |
 | `GET`  | `/vehicle-t2/profile`       | Yes        | Fetch the signed-in user                                   | 1       |
 | `PUT`  | `/vehicle-t2/profile`       | Yes        | Update own `firstName`, `lastName`, `phone`                | 1       |
-| `PUT`  | `/vehicle-t2/profile/test-role` | Yes   | Testing: set own `role` to `admin`, `area_admin`, or `requestor` | 4       |
+| `PUT`  | `/vehicle-t2/profile/test-role` | Yes   | Testing: set own `role` when email is allowlisted (`TEST_ROLE_EMAILS`) or non-production with empty allowlist | 4       |
 | `GET`  | `/vehicle-t2/areas`         | Yes        | List areas. Admin: all. Other roles: active only. Ordered by name. | 2 |
 | `GET`  | `/vehicle-t2/areas/mine`    | Yes, admin / area admin | Areas the user manages, including inactive | 2 |
 | `GET`  | `/vehicle-t2/areas/:areaId` | Yes, admin / area admin | One area. Area admins only for an area they manage. | 2 |
@@ -61,12 +61,13 @@ Success `200`:
   "isApprovedDriver": true,
   "licenseExpiration": "2028-05-31",
   "isActive": true,
+  "canSwitchTestRole": true,
   "createdAt": "2026-11-02T12:00:00.000Z",
   "updatedAt": "2026-11-02T12:00:00.000Z"
 }
 ```
 
-`googleId` is never returned.
+`googleId` is never returned. `canSwitchTestRole` is included on `/profile` (and `PUT /profile/test-role`) so the UI can show the testing role control. It is `true` when the caller’s email is in `TEST_ROLE_EMAILS`, or when that allowlist is empty and `NODE_ENV` is not `production`.
 
 ### Errors
 
@@ -81,6 +82,7 @@ Success `200`:
 | `400`  | `First name is required.` / `Last name is required.`     | `PUT /profile`           |
 | `400`  | `Phone must be 20 characters or fewer.`                  | `PUT /profile`           |
 | `400`  | `Role must be admin, area_admin, requestor, or maintenance.` | `PUT /profile/test-role` |
+| `404`  | `Not found.`                                                 | `PUT /profile/test-role` when caller is not allowlisted (production or allowlist set) |
 | `400`  | `Area name is required.`                                 | `POST`/`PUT /areas`      |
 | `400`  | `Area name must be 100 characters or fewer.`             | `POST`/`PUT /areas`      |
 | `400`  | `Area name is already taken.`                            | `POST`/`PUT /areas`      |

@@ -1,5 +1,6 @@
 import db from "../models/index.js";
 import logger from "../config/logger.js";
+import { canSwitchTestRole } from "../config/testRole.js";
 
 const User = db.user;
 
@@ -16,10 +17,15 @@ const validateName = (value, label) => {
   return { value: trimmed };
 };
 
+const presentProfile = (user) => ({
+  ...user.toJSON(),
+  canSwitchTestRole: canSwitchTestRole(user.email),
+});
+
 exports.findMe = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id);
-    return res.send(user);
+    return res.send(presentProfile(user));
   } catch (err) {
     logger.error(`profile.findMe failed: ${err.message}`);
     return res.status(500).send({ message: "Could not load profile." });
@@ -51,16 +57,16 @@ exports.updateMe = async (req, res) => {
       lastName: last.value,
       phone: trimmedPhone || null,
     });
-    return res.send(user);
+    return res.send(presentProfile(user));
   } catch (err) {
     logger.error(`profile.updateMe failed: ${err.message}`);
     return res.status(500).send({ message: "Could not update profile." });
   }
 };
 
-/** Dev/test only: switch the signed-in user's role without going through Users admin. */
+/** Testing: switch the signed-in user's role when allowlisted (or non-production with empty allowlist). */
 exports.updateTestRole = async (req, res) => {
-  if (process.env.NODE_ENV === "production") {
+  if (!canSwitchTestRole(req.user?.email)) {
     return res.status(404).send({ message: "Not found." });
   }
 
@@ -77,7 +83,7 @@ exports.updateTestRole = async (req, res) => {
       }
       await user.update({ role }, { transaction });
     });
-    return res.send(user);
+    return res.send(presentProfile(user));
   } catch (err) {
     logger.error(`profile.updateTestRole failed: ${err.message}`);
     return res.status(500).send({ message: "Could not update role." });

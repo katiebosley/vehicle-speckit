@@ -77,9 +77,11 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       expect((await db.user.findByPk(user.id)).role).toBe("admin");
     });
 
-    it("testing role endpoint is disabled in production", async () => {
+    it("testing role endpoint is disabled in production without an allowlist", async () => {
       const previousEnv = process.env.NODE_ENV;
+      const previousAllowlist = process.env.TEST_ROLE_EMAILS;
       process.env.NODE_ENV = "production";
+      delete process.env.TEST_ROLE_EMAILS;
       const { user, auth } = await signInAs("requestor");
 
       try {
@@ -92,6 +94,68 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
         expect((await db.user.findByPk(user.id)).role).toBe("requestor");
       } finally {
         process.env.NODE_ENV = previousEnv;
+        if (previousAllowlist === undefined) {
+          delete process.env.TEST_ROLE_EMAILS;
+        } else {
+          process.env.TEST_ROLE_EMAILS = previousAllowlist;
+        }
+      }
+    });
+
+    it("testing role endpoint allows allowlisted emails in production", async () => {
+      const previousEnv = process.env.NODE_ENV;
+      const previousAllowlist = process.env.TEST_ROLE_EMAILS;
+      process.env.NODE_ENV = "production";
+      const { user, auth } = await signInAs("requestor", { email: "demo@oc.edu" });
+      process.env.TEST_ROLE_EMAILS = "Demo@oc.edu, other@oc.edu";
+
+      try {
+        const profile = await request(app).get(`${API}/profile`).set(auth);
+        expect(profile.body.canSwitchTestRole).toBe(true);
+
+        const res = await request(app)
+          .put(`${API}/profile/test-role`)
+          .set(auth)
+          .send({ role: "admin" });
+
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ role: "admin", canSwitchTestRole: true });
+        expect((await db.user.findByPk(user.id)).role).toBe("admin");
+      } finally {
+        process.env.NODE_ENV = previousEnv;
+        if (previousAllowlist === undefined) {
+          delete process.env.TEST_ROLE_EMAILS;
+        } else {
+          process.env.TEST_ROLE_EMAILS = previousAllowlist;
+        }
+      }
+    });
+
+    it("testing role endpoint rejects non-allowlisted emails when allowlist is set", async () => {
+      const previousEnv = process.env.NODE_ENV;
+      const previousAllowlist = process.env.TEST_ROLE_EMAILS;
+      process.env.NODE_ENV = "production";
+      process.env.TEST_ROLE_EMAILS = "allowed@oc.edu";
+      const { user, auth } = await signInAs("requestor", { email: "blocked@oc.edu" });
+
+      try {
+        const profile = await request(app).get(`${API}/profile`).set(auth);
+        expect(profile.body.canSwitchTestRole).toBe(false);
+
+        const res = await request(app)
+          .put(`${API}/profile/test-role`)
+          .set(auth)
+          .send({ role: "admin" });
+
+        expect(res.status).toBe(404);
+        expect((await db.user.findByPk(user.id)).role).toBe("requestor");
+      } finally {
+        process.env.NODE_ENV = previousEnv;
+        if (previousAllowlist === undefined) {
+          delete process.env.TEST_ROLE_EMAILS;
+        } else {
+          process.env.TEST_ROLE_EMAILS = previousAllowlist;
+        }
       }
     });
 
