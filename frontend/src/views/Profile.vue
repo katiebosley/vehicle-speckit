@@ -13,7 +13,7 @@ const testingRole = ref("requestor");
 const error = ref("");
 const success = ref("");
 const form = reactive({ firstName: "", lastName: "", phone: "" });
-const allowTestingRole = !import.meta.env.PROD;
+const allowTestingRole = ref(false);
 
 const nameRules = [
   (value) => !!value?.trim() || "Required",
@@ -29,6 +29,7 @@ function fillForm(data) {
   form.lastName = data.lastName;
   form.phone = data.phone ?? "";
   testingRole.value = data.role;
+  allowTestingRole.value = data.canSwitchTestRole === true;
 }
 
 onMounted(async () => {

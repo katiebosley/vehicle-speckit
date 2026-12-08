@@ -26,6 +26,7 @@ const PROFILE = {
   isApprovedDriver: false,
   licenseExpiration: null,
   isActive: true,
+  canSwitchTestRole: true,
 };
 
 async function mountProfile(profile = PROFILE) {
@@ -78,6 +79,12 @@ describe("Feature 1 — Sign-in, Roles & User Management", () => {
       expect(input(wrapper, "role").attributes("readonly")).toBeDefined();
       expect(input(wrapper, "first-name").attributes("readonly")).toBeUndefined();
       expect(wrapper.find("[data-test='admin-toggle']").exists()).toBe(true);
+    });
+
+    it("hides the testing role control when canSwitchTestRole is false", async () => {
+      const wrapper = await mountProfile({ ...PROFILE, canSwitchTestRole: false });
+
+      expect(wrapper.find("[data-test='admin-toggle']").exists()).toBe(false);
     });
 
     it("User updates their name and phone", async () => {
